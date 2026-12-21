@@ -122,6 +122,7 @@ function defaultState() {
     rows: {},
     jamKerja: '',
     ttd: { pembuatNama: '', pembuatTanggal: '', atasanNama: '', atasanTanggal: '' },
+    fotos: [],
   };
 }
 
@@ -160,6 +161,7 @@ function loadState() {
       rows,
       jamKerja,
       ttd: { ...d.ttd, ...(s.ttd || {}) },
+      fotos: Array.isArray(s.fotos) ? s.fotos.filter(isSig) : [],
     };
   } catch {
     return null;
@@ -169,7 +171,7 @@ function loadState() {
 let state = loadState() || defaultState();
 
 function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* storage penuh / diblokir */ }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; } catch { return false; }
 }
 
 /* ===================== Util ===================== */
@@ -325,6 +327,53 @@ function renderSplList() {
     </div>`).join('');
 }
 
+/* ===================== Foto lembur ===================== */
+const FOTO_PER_PAGE = 4;
+const FOTO_MAX_DIM = 1280;
+
+function fileToFoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, FOTO_MAX_DIM / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.75));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Gagal membaca foto')); };
+    img.src = url;
+  });
+}
+
+function renderFotos() {
+  const list = state.fotos || [];
+  $('#foto-count').textContent = list.length ? `${list.length} foto` : '';
+  $('#foto-list').innerHTML = list.length
+    ? list.map((src, i) => `<div class="foto-item"><img src="${src}" alt="Foto lembur ${i + 1}"><button type="button" class="foto-del" data-foto-del="${i}" aria-label="Hapus foto ${i + 1}">&times;</button></div>`).join('')
+    : '<div class="foto-empty">Belum ada foto lembur. Klik &ldquo;Pilih Foto dari Galeri&rdquo; untuk menambahkan.</div>';
+}
+
+function renderFotoSheets() {
+  const fotos = state.fotos || [];
+  const pages = [];
+  for (let i = 0; i < fotos.length; i += FOTO_PER_PAGE) {
+    const items = fotos.slice(i, i + FOTO_PER_PAGE);
+    pages.push(`<section class="sheet sheet-foto">
+      <h1 class="foto-title">LAMPIRAN FOTO LEMBUR</h1>
+      <div class="foto-grid">${items.map(src => `<div class="foto-box"><img src="${src}" alt=""></div>`).join('')}</div>
+    </section>`);
+  }
+  return pages.join('');
+}
+
 function openForm() {
   const oc = getOC(state.ocId);
   if (!oc) { showScreen('oc'); return; }
@@ -348,6 +397,7 @@ function openForm() {
   renderSplList();
   bindTtdValues();
   renderRows();
+  renderFotos();
   updatePeriodeText();
   showScreen('form');
   window.scrollTo(0, 0);
@@ -482,7 +532,7 @@ function renderPrint() {
     splPages.push(`<section class="sheet sheet-spl">${spls.slice(i, i + SPL_PER_PAGE).map(splBlock).join('')}</section>`);
   }
 
-  $('#print-root').innerHTML = page1 + splPages.join('');
+  $('#print-root').innerHTML = page1 + splPages.join('') + renderFotoSheets();
 }
 
 function waitPrintImages() {
@@ -752,6 +802,30 @@ function init() {
   });
 
   initSigPad();
+
+  $('#btn-foto').addEventListener('click', () => $('#in-foto').click());
+  $('#in-foto').addEventListener('change', async e => {
+    const files = [...(e.target.files || [])].filter(f => /^image\//.test(f.type));
+    e.target.value = '';
+    if (!files.length) return;
+    const before = state.fotos.length;
+    for (const f of files) {
+      try { state.fotos.push(await fileToFoto(f)); } catch { /* lewati file rusak */ }
+    }
+    if (!save()) {
+      state.fotos.length = before;
+      save();
+      alert('Penyimpanan browser penuh. Hapus beberapa foto lalu coba lagi.');
+    }
+    renderFotos();
+  });
+  $('#foto-list').addEventListener('click', e => {
+    const btn = e.target.closest('[data-foto-del]');
+    if (!btn) return;
+    state.fotos.splice(Number(btn.dataset.fotoDel), 1);
+    save();
+    renderFotos();
+  });
 
   const onTtd = e => {
     const t = e.target;

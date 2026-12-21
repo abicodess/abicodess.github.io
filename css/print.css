@@ -164,3 +164,15 @@ table.lembur td .sig-img { display: block; margin: 0 auto; max-height: 4.6mm; ma
 .spl-note { display: flex; margin-top: 1.1mm; font-size: 6.9pt; padding-left: 1mm; }
 .spl-note .k { flex: 0 0 53mm; white-space: nowrap; }
 .spl-note .c { flex: 0 0 3mm; text-align: center; }
+
+/* ===================== HALAMAN FOTO LEMBUR (lampiran paling akhir) ===================== */
+.sheet-foto { padding: 11mm 13mm 9mm; }
+.foto-title { font-size: 11pt; font-weight: 700; text-align: center; letter-spacing: .2pt; margin: 2mm 0 4.5mm; }
+.foto-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 118mm; gap: 6mm; }
+.foto-box {
+  border: 0.75pt solid #000;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  background: #fff;
+}
+.foto-box img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
