@@ -437,6 +437,18 @@ function tanggalTtd(iso) {
   return iso ? fmtDMYFromISO(iso) : '_'.repeat(32);
 }
 
+/* Tanda tangan "Karyawan yang membuat absensi" mengikuti Paraf Karyawan di tabel. */
+function bottomPembuatSigHtml() {
+  for (const d of periodeDates(state.periode.bulan, state.periode.tahun)) {
+    const r = state.rows[isoKey(d)];
+    if (!r) continue;
+    if (isSig(r.ttdKaryawan)) return `<img class="sig-img ttd-bottom-img" src="${r.ttdKaryawan}" alt="">`;
+    const legacy = String(r.parafKaryawan || '').trim();
+    if (legacy) return `<span class="sig-text">${esc(legacy)}</span>`;
+  }
+  return '';
+}
+
 function renderPrint() {
   const oc = getOC(state.ocId);
   if (!oc) return;
@@ -503,7 +515,7 @@ function renderPrint() {
     <div class="ttd-grid">
       <div class="ttd-block">
         <div class="ttd-role">Karyawan yang membuat absensi,</div>
-        <div class="ttd-space"></div>
+        <div class="ttd-space">${bottomPembuatSigHtml()}</div>
         <div class="ttd-name">${parenName(ttd.pembuatNama)}</div>
         <div class="ttd-date">Tanggal : ${tanggalTtd(ttd.pembuatTanggal)}</div>
       </div>

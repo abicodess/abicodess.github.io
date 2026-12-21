@@ -100,6 +100,8 @@ table.lembur td .sig-img { display: block; margin: 0 auto; max-height: 4.6mm; ma
 .ttd-grid { display: flex; margin-top: 6mm; }
 .ttd-block { flex: 1; text-align: center; padding: 0 2mm; font-size: 8pt; }
 .ttd-space { height: 17mm; }
+.ttd-space .sig-img { display: block; margin: 0 auto; max-height: 15.5mm; max-width: 75%; object-fit: contain; }
+.ttd-space .sig-text { display: inline-block; line-height: 17mm; font-size: 10pt; font-weight: 600; }
 .ttd-date { text-align: left; margin-top: 1.6mm; padding-left: 2mm; }
 
 /* ===================== HALAMAN SPL (maks. 4 SPL per halaman) ===================== */
