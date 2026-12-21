@@ -184,8 +184,14 @@ button { font: inherit; cursor: pointer; }
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+.jamkerja-row {
+  display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.jamkerja-row select { min-width: 200px; width: auto; }
+
 .input-table {
-  width: 100%; min-width: 1120px;
+  width: 100%; min-width: 980px;
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 13px;
@@ -193,7 +199,6 @@ button { font: inherit; cursor: pointer; }
 .input-table col.col-no { width: 44px; }
 .input-table col.col-tgl { width: 96px; }
 .input-table col.col-lok { width: 160px; }
-.input-table col.col-jad { width: 158px; }
 .input-table col.col-mulai { width: 112px; }
 .input-table col.col-selesai { width: 112px; }
 .input-table col.col-pk { width: 120px; }
@@ -294,6 +299,7 @@ button { font: inherit; cursor: pointer; }
   .container { padding: 16px 14px 44px; }
   .card { padding: 18px 16px 20px; }
   .periode-info { width: 100%; }
+  .jamkerja-row select { width: 100%; }
 }
 @media (max-width: 520px) {
   .topbar-name { display: none; }

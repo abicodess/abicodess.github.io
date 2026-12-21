@@ -29,6 +29,7 @@ function warmLogos() {
   });
 }
 const LOKASI_OPTIONS = ['Branch Jakarta Ciracas'];
+const ROW_META_KEYS = new Set(['ttd', 'mulaiManual']);
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -47,14 +48,15 @@ const JADWAL_SHIFTS = [
   { nama: 'Malam', jamMulai: '23:00', jamSelesai: '07:00' },
 ];
 
-function jadwalSelectHtml(value, aria) {
-  const v = value || '';
-  const known = JADWAL_SHIFTS.some(s => s.nama === v);
-  const opts = JADWAL_SHIFTS
-    .map(s => `<option value="${esc(s.nama)}"${s.nama === v ? ' selected' : ''}>${esc(s.nama)} (${s.jamMulai}&ndash;${s.jamSelesai})</option>`)
+function shiftSelesai(nama) {
+  const sh = JADWAL_SHIFTS.find(s => s.nama === nama);
+  return sh ? sh.jamSelesai : '';
+}
+
+function renderJamKerjaOptions() {
+  $('#in-jamkerja').innerHTML = '<option value="">-</option>' + JADWAL_SHIFTS
+    .map(s => `<option value="${esc(s.nama)}">${esc(s.nama)} (${s.jamMulai}–${s.jamSelesai})</option>`)
     .join('');
-  const extra = v && !known ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : '';
-  return `<select data-field="jadwal" aria-label="${esc(aria)}"><option value="">-</option>${opts}${extra}</select>`;
 }
 
 function timeInputHtml(field, value, aria) {
@@ -90,6 +92,7 @@ function defaultState() {
     identitas: { nama: '', posisi: '', lokasi: '', nik: '' },
     periode: { bulan: now.getMonth(), tahun: now.getFullYear() },
     rows: {},
+    jamKerja: '',
     ttd: { pembuatNama: '', pembuatTanggal: '', atasanNama: '', atasanTanggal: '' },
   };
 }
@@ -103,21 +106,29 @@ function loadState() {
     if (LEGACY_OC_IDS[s.ocId]) s.ocId = LEGACY_OC_IDS[s.ocId];
     delete s.ttdImg;
     const d = defaultState();
+    let jamKerja = JADWAL_SHIFTS.some(j => j.nama === s.jamKerja) ? s.jamKerja : '';
     const rows = {};
     if (s.rows && typeof s.rows === 'object') {
       for (const [k, v] of Object.entries(s.rows)) {
         if (!v || typeof v !== 'object') continue;
         const row = { ...v };
         delete row.ttd;
+        if (row.jadwal) {
+          if (!jamKerja && JADWAL_SHIFTS.some(j => j.nama === row.jadwal)) jamKerja = row.jadwal;
+          delete row.jadwal;
+        }
         rows[k] = row;
       }
     }
+    const auto = shiftSelesai(jamKerja);
+    if (auto) Object.values(rows).forEach(r => { if (!r.mulaiManual && !r.mulai && rowHasContent(r)) r.mulai = auto; });
     return {
       ...d,
       ...s,
       identitas: { ...d.identitas, ...(s.identitas || {}) },
       periode: { ...d.periode, ...(s.periode || {}) },
       rows,
+      jamKerja,
       ttd: { ...d.ttd, ...(s.ttd || {}) },
     };
   } catch {
@@ -201,7 +212,11 @@ function populatePeriodeSelects() {
 }
 
 function whenAnyFilled(row) {
-  return Object.entries(row || {}).some(([k, v]) => k !== 'ttd' && String(v ?? '').trim() !== '');
+  return Object.entries(row || {}).some(([k, v]) => !ROW_META_KEYS.has(k) && String(v ?? '').trim() !== '');
+}
+
+function rowHasContent(row) {
+  return Object.entries(row || {}).some(([k, v]) => !ROW_META_KEYS.has(k) && k !== 'mulai' && String(v ?? '').trim() !== '');
 }
 
 function syncRowHighlight() {
@@ -220,7 +235,6 @@ function renderRows() {
       <td class="c">${i + 1}</td>
       <td class="c"><div class="tgl">${tgl}</div><div class="hari">${HARI[d.getDay()]}</div></td>
       <td><input type="text" data-field="lokasi" list="lokasi-options" value="${esc(r.lokasi)}" autocomplete="off" aria-label="Lokasi ${tgl}"></td>
-      <td>${jadwalSelectHtml(r.jadwal, `Jadwal kerja ${tgl}`)}</td>
       <td>${timeInputHtml('mulai', r.mulai, `Jam mulai ${tgl}`)}</td>
       <td>${timeInputHtml('selesai', r.selesai, `Jam selesai ${tgl}`)}</td>
       <td><input type="text" data-field="parafKaryawan" value="${esc(r.parafKaryawan)}" autocomplete="off" aria-label="Paraf karyawan ${tgl}"></td>
@@ -299,6 +313,7 @@ function openForm() {
   populatePeriodeSelects();
   $('#in-bulan').value = String(state.periode.bulan);
   $('#in-tahun').value = String(state.periode.tahun);
+  $('#in-jamkerja').value = state.jamKerja;
 
   renderSplList();
   bindTtdValues();
@@ -339,7 +354,6 @@ function renderPrint() {
       <td class="tc">${i + 1}</td>
       <td class="tc">${fmtDMY(d)}</td>
       <td>${esc(r.lokasi)}</td>
-      <td>${esc(r.jadwal)}</td>
       <td class="tc">${esc(r.mulai)}</td>
       <td class="tc">${esc(r.selesai)}</td>
       <td class="tc">${esc(r.parafKaryawan)}</td>
@@ -365,12 +379,12 @@ function renderPrint() {
     <div class="periode-line">Periode : 16 ${BULAN[bulan]} ${tahun} s/d 15 ${BULAN[nextBulan]} ${nextTahun}</div>
     <table class="lembur">
       <colgroup>
-        <col style="width:3.4%"><col style="width:10.5%"><col style="width:16.5%"><col style="width:11.5%">
-        <col style="width:7.5%"><col style="width:7.5%"><col style="width:10%"><col style="width:7.5%"><col style="width:25.6%">
+        <col style="width:3.8%"><col style="width:11.9%"><col style="width:18.6%">
+        <col style="width:8.5%"><col style="width:8.5%"><col style="width:11.3%"><col style="width:8.5%"><col style="width:28.9%">
       </colgroup>
       <thead>
         <tr class="h1">
-          <th rowspan="2">No</th><th rowspan="2">Tanggal</th><th rowspan="2">Lokasi</th><th rowspan="2">Jadwal Kerja</th>
+          <th rowspan="2">No</th><th rowspan="2">Tanggal</th><th rowspan="2">Lokasi</th>
           <th colspan="2">Jam Lembur</th><th rowspan="2">Paraf Karyawan</th><th rowspan="2">Paraf User</th><th rowspan="2">Keterangan Kegiatan Kerja</th>
         </tr>
         <tr class="h2"><th>Mulai</th><th>Selesai</th></tr>
@@ -468,6 +482,7 @@ function renderLokasiOptions() {
 function init() {
   renderOCList();
   renderLokasiOptions();
+  renderJamKerjaOptions();
   warmLogos();
 
   $('#oc-list').addEventListener('click', e => {
@@ -499,6 +514,17 @@ function init() {
     save(); renderRows(); updatePeriodeText(); renderSplList();
   });
 
+  $('#in-jamkerja').addEventListener('change', e => {
+    state.jamKerja = e.target.value;
+    const auto = shiftSelesai(state.jamKerja);
+    if (auto) {
+      Object.values(state.rows).forEach(r => {
+        if (r && !r.mulaiManual && rowHasContent(r)) r.mulai = auto;
+      });
+    }
+    save(); renderRows(); renderSplList();
+  });
+
   const onRowField = e => {
     const inp = e.target.closest('input[data-field], select[data-field]');
     if (!inp) return;
@@ -507,12 +533,16 @@ function init() {
     const row = state.rows[key] || (state.rows[key] = {});
     const field = inp.dataset.field;
     row[field] = inp.value;
-    if (field === 'jadwal') {
-      const shift = JADWAL_SHIFTS.find(sh => sh.nama === inp.value);
-      if (shift) {
-        row.mulai = shift.jamSelesai;
+    if (field === 'mulai') {
+      row.mulaiManual = !!inp.value;
+    } else if (!row.mulaiManual) {
+      const content = rowHasContent(row);
+      const next = content ? shiftSelesai(state.jamKerja) : '';
+      const val = next || (content ? row.mulai : '');
+      if (val !== row.mulai) {
+        row.mulai = val;
         const mulaiInp = tr.querySelector('input[data-field="mulai"]');
-        if (mulaiInp) mulaiInp.value = shift.jamSelesai;
+        if (mulaiInp) mulaiInp.value = val;
       }
     }
     tr.classList.toggle('row-filled', whenAnyFilled(row));
