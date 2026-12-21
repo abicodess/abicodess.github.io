@@ -29,7 +29,7 @@ function warmLogos() {
   });
 }
 const LOKASI_OPTIONS = ['Branch Jakarta Ciracas'];
-const ROW_META_KEYS = new Set(['ttd', 'mulaiManual', 'ttdKaryawan', 'ttdUser']);
+const ROW_META_KEYS = new Set(['ttd', 'mulaiManual', 'ttdKaryawan']);
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -70,7 +70,7 @@ function timeInputHtml(field, value, aria) {
 
 /* Tanda tangan digital per sel paraf (tiap baris & kolom punya tanda tangan sendiri). */
 const SIG_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-const SIG_TEXT_FALLBACK = { ttdKaryawan: 'parafKaryawan', ttdUser: 'parafUser' };
+const SIG_TEXT_FALLBACK = { ttdKaryawan: 'parafKaryawan' };
 const isSig = v => typeof v === 'string' && v.startsWith('data:image/');
 
 function sigCellHtml(r, key, field, label) {
@@ -143,6 +143,7 @@ function loadState() {
         if (!v || typeof v !== 'object') continue;
         const row = { ...v };
         delete row.ttd;
+        delete row.ttdUser;
         if (row.jadwal) {
           const jad = normalizeShift(row.jadwal);
           if (!jamKerja && JADWAL_SHIFTS.some(j => j.nama === jad)) jamKerja = jad;
@@ -270,7 +271,7 @@ function renderRows() {
       <td>${timeInputHtml('mulai', r.mulai, `Jam mulai ${tgl}`)}</td>
       <td>${timeInputHtml('selesai', r.selesai, `Jam selesai ${tgl}`)}</td>
       <td class="sig-cell">${sigCellHtml(r, key, 'ttdKaryawan', 'Paraf karyawan')}</td>
-      <td class="sig-cell">${sigCellHtml(r, key, 'ttdUser', 'Paraf user')}</td>
+      <td><input type="text" data-field="parafUser" value="${esc(r.parafUser)}" autocomplete="off" aria-label="Paraf user ${tgl}"></td>
       <td><input type="text" data-field="keterangan" value="${esc(r.keterangan)}" autocomplete="off" aria-label="Keterangan ${tgl}"></td>
     </tr>`;
   }).join('');
@@ -437,7 +438,7 @@ function renderPrint() {
       <td class="tc">${esc(r.mulai)}</td>
       <td class="tc">${esc(r.selesai)}</td>
       <td class="tc">${sigPrintHtml(r, 'ttdKaryawan')}</td>
-      <td class="tc">${sigPrintHtml(r, 'ttdUser')}</td>
+      <td class="tc">${esc(r.parafUser)}</td>
       <td>${esc(r.keterangan)}</td>
     </tr>`;
   }).join('');
@@ -600,7 +601,7 @@ function sigSetupCanvas() {
 }
 
 function sigLabel(field) {
-  return field === 'ttdKaryawan' ? 'Paraf Karyawan' : 'Paraf User';
+  return 'Paraf Karyawan';
 }
 
 function openSigModal(key, field) {
