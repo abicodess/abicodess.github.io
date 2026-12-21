@@ -72,7 +72,7 @@
           <span class="step">2</span>
           <div>
             <h2>Rincian Lembur Harian</h2>
-            <p>Isi baris sesuai hari lembur. Pilih Jam Kerja (shift) &rarr; Jam Mulai terisi otomatis; Jam Selesai diisi manual. Kolom yang tidak diisi akan tercetak kosong. Tanggal terisi otomatis sesuai periode.</p>
+            <p>Isi baris sesuai hari lembur. Pilih Jam Kerja (shift) &rarr; Jam Mulai terisi otomatis; Jam Selesai diisi manual. Paraf Karyawan &amp; Paraf User bisa ditandatangani digital di tabel (tiap baris bisa beda). Kolom yang tidak diisi akan tercetak kosong. Tanggal terisi otomatis sesuai periode.</p>
           </div>
         </div>
         <div class="jamkerja-row">
@@ -151,6 +151,28 @@
       </div>
     </main>
   </section>
+
+  <!-- ================= Modal Tanda Tangan Digital ================= -->
+  <div id="sig-modal" class="modal" hidden>
+    <div id="sig-backdrop" class="modal-backdrop"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sig-title">
+      <div class="modal-head">
+        <h3 id="sig-title">Tanda Tangan Digital</h3>
+        <p id="sig-sub"></p>
+      </div>
+      <div class="sig-pad-wrap">
+        <canvas id="sig-canvas"></canvas>
+        <span class="sig-pad-hint" id="sig-hint">Tanda tangan di sini</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="sig-clear" class="btn-outline">Hapus Coretan</button>
+        <button type="button" id="sig-delete" class="btn-danger" hidden>Hapus Tanda Tangan</button>
+        <span class="spacer"></span>
+        <button type="button" id="sig-cancel" class="btn-outline">Batal</button>
+        <button type="button" id="sig-save" class="btn-primary" disabled>Simpan</button>
+      </div>
+    </div>
+  </div>
 
   <div id="print-root" aria-hidden="true"></div>
 

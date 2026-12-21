@@ -92,6 +92,7 @@ table.lembur tbody td {
   padding-bottom: 0.3mm;
 }
 table.lembur td.tc { text-align: center; }
+table.lembur td .sig-img { display: block; margin: 0 auto; max-height: 4.6mm; max-width: 96%; object-fit: contain; }
 
 .catatan { margin-top: 2.6mm; font-size: 7.4pt; line-height: 1.4; }
 .catatan p { margin: 0; }

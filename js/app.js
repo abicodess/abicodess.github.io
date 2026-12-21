@@ -29,7 +29,7 @@ function warmLogos() {
   });
 }
 const LOKASI_OPTIONS = ['Branch Jakarta Ciracas'];
-const ROW_META_KEYS = new Set(['ttd', 'mulaiManual']);
+const ROW_META_KEYS = new Set(['ttd', 'mulaiManual', 'ttdKaryawan', 'ttdUser']);
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -61,6 +61,29 @@ function renderJamKerjaOptions() {
 
 function timeInputHtml(field, value, aria) {
   return `<input type="time" data-field="${field}" value="${esc(value)}" step="60" aria-label="${esc(aria)}">`;
+}
+
+/* Tanda tangan digital per sel paraf (tiap baris & kolom punya tanda tangan sendiri). */
+const SIG_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const SIG_TEXT_FALLBACK = { ttdKaryawan: 'parafKaryawan', ttdUser: 'parafUser' };
+const isSig = v => typeof v === 'string' && v.startsWith('data:image/');
+
+function sigCellHtml(r, key, field, label) {
+  const tgl = fmtDMYFromISO(key);
+  const v = r ? r[field] : '';
+  if (isSig(v)) {
+    return `<button type="button" class="sig-btn sig-signed" data-sig-row="${key}" data-sig-field="${field}" title="Ubah ${esc(label)} ${esc(tgl)}"><img src="${v}" alt="${esc(label)} ${esc(tgl)}"></button>`;
+  }
+  const legacy = String((r && r[SIG_TEXT_FALLBACK[field]]) || '').trim();
+  if (legacy) {
+    return `<button type="button" class="sig-btn sig-signed" data-sig-row="${key}" data-sig-field="${field}" title="Ubah ${esc(label)} ${esc(tgl)}"><span class="sig-text">${esc(legacy)}</span></button>`;
+  }
+  return `<button type="button" class="sig-btn" data-sig-row="${key}" data-sig-field="${field}" aria-label="Tanda tangan ${esc(label)} ${esc(tgl)}">${SIG_ICON}Tanda tangan</button>`;
+}
+
+function sigPrintHtml(r, field) {
+  if (isSig(r[field])) return `<img class="sig-img" src="${r[field]}" alt="">`;
+  return esc(r[SIG_TEXT_FALLBACK[field]]);
 }
 
 /* ===================== State & penyimpanan ===================== */
@@ -237,8 +260,8 @@ function renderRows() {
       <td><input type="text" data-field="lokasi" list="lokasi-options" value="${esc(r.lokasi)}" autocomplete="off" aria-label="Lokasi ${tgl}"></td>
       <td>${timeInputHtml('mulai', r.mulai, `Jam mulai ${tgl}`)}</td>
       <td>${timeInputHtml('selesai', r.selesai, `Jam selesai ${tgl}`)}</td>
-      <td><input type="text" data-field="parafKaryawan" value="${esc(r.parafKaryawan)}" autocomplete="off" aria-label="Paraf karyawan ${tgl}"></td>
-      <td><input type="text" data-field="parafUser" value="${esc(r.parafUser)}" autocomplete="off" aria-label="Paraf user ${tgl}"></td>
+      <td class="sig-cell">${sigCellHtml(r, key, 'ttdKaryawan', 'Paraf karyawan')}</td>
+      <td class="sig-cell">${sigCellHtml(r, key, 'ttdUser', 'Paraf user')}</td>
       <td><input type="text" data-field="keterangan" value="${esc(r.keterangan)}" autocomplete="off" aria-label="Keterangan ${tgl}"></td>
     </tr>`;
   }).join('');
@@ -356,8 +379,8 @@ function renderPrint() {
       <td>${esc(r.lokasi)}</td>
       <td class="tc">${esc(r.mulai)}</td>
       <td class="tc">${esc(r.selesai)}</td>
-      <td class="tc">${esc(r.parafKaryawan)}</td>
-      <td class="tc">${esc(r.parafUser)}</td>
+      <td class="tc">${sigPrintHtml(r, 'ttdKaryawan')}</td>
+      <td class="tc">${sigPrintHtml(r, 'ttdUser')}</td>
       <td>${esc(r.keterangan)}</td>
     </tr>`;
   }).join('');
@@ -472,6 +495,170 @@ async function doPrint() {
   window.print();
 }
 
+/* ===================== Modal tanda tangan ===================== */
+const sig = { key: null, field: null, canvas: null, ctx: null, dpr: 1, drawing: false, hasInk: false, last: null, lastMid: null, bbox: null };
+
+function sigPos(e) {
+  const rect = sig.canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function sigExtend(p) {
+  const b = sig.bbox;
+  if (!b) { sig.bbox = { minX: p.x, minY: p.y, maxX: p.x, maxY: p.y }; return; }
+  if (p.x < b.minX) b.minX = p.x;
+  if (p.y < b.minY) b.minY = p.y;
+  if (p.x > b.maxX) b.maxX = p.x;
+  if (p.y > b.maxY) b.maxY = p.y;
+}
+
+function sigUpdateUI() {
+  $('#sig-save').disabled = !sig.hasInk;
+  $('#sig-hint').hidden = sig.hasInk;
+}
+
+function sigResetCanvas() {
+  sig.ctx.clearRect(0, 0, sig.canvas.width, sig.canvas.height);
+  sig.drawing = false; sig.hasInk = false; sig.last = null; sig.lastMid = null; sig.bbox = null;
+  sigUpdateUI();
+}
+
+function sigSetupCanvas() {
+  const canvas = $('#sig-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  canvas.width = Math.max(1, Math.round(rect.width * dpr));
+  canvas.height = Math.max(1, Math.round(rect.height * dpr));
+  sig.canvas = canvas;
+  sig.dpr = dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0f1c3f';
+  ctx.fillStyle = '#0f1c3f';
+  sig.ctx = ctx;
+  sigResetCanvas();
+}
+
+function sigLabel(field) {
+  return field === 'ttdKaryawan' ? 'Paraf Karyawan' : 'Paraf User';
+}
+
+function openSigModal(key, field) {
+  if (!SIG_TEXT_FALLBACK[field]) return;
+  sig.key = key;
+  sig.field = field;
+  const r = state.rows[key] || {};
+  $('#sig-sub').textContent = `${sigLabel(field)} — ${fmtDMYFromISO(key)}. Tanda tangan ini hanya dipakai di sel ini.`;
+  $('#sig-delete').hidden = !isSig(r[field]) && !String(r[SIG_TEXT_FALLBACK[field]] || '').trim();
+  $('#sig-modal').hidden = false;
+  document.body.style.overflow = 'hidden';
+  sigSetupCanvas();
+}
+
+function closeSigModal() {
+  $('#sig-modal').hidden = true;
+  document.body.style.overflow = '';
+  sig.key = null;
+  sig.field = null;
+}
+
+function exportSignature() {
+  const canvas = sig.canvas;
+  const dpr = sig.dpr;
+  const b = sig.bbox;
+  const pad = 5;
+  const x0 = Math.max(0, Math.floor(b.minX - pad));
+  const y0 = Math.max(0, Math.floor(b.minY - pad));
+  const x1 = Math.min(canvas.width / dpr, Math.ceil(b.maxX + pad));
+  const y1 = Math.min(canvas.height / dpr, Math.ceil(b.maxY + pad));
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round((x1 - x0) * dpr));
+  out.height = Math.max(1, Math.round((y1 - y0) * dpr));
+  out.getContext('2d').drawImage(canvas, Math.round(x0 * dpr), Math.round(y0 * dpr), out.width, out.height, 0, 0, out.width, out.height);
+  return out.toDataURL('image/png');
+}
+
+function saveSignature() {
+  if (!sig.hasInk || !sig.key || !sig.field) return;
+  const row = state.rows[sig.key] || (state.rows[sig.key] = {});
+  row[sig.field] = exportSignature();
+  delete row[SIG_TEXT_FALLBACK[sig.field]];
+  save();
+  closeSigModal();
+  renderRows();
+  renderSplList();
+}
+
+function deleteSignature() {
+  const row = sig.key ? state.rows[sig.key] : null;
+  if (row && sig.field) {
+    delete row[sig.field];
+    delete row[SIG_TEXT_FALLBACK[sig.field]];
+    save();
+  }
+  closeSigModal();
+  renderRows();
+  renderSplList();
+}
+
+function initSigPad() {
+  const canvas = $('#sig-canvas');
+
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    const p = sigPos(e);
+    sig.drawing = true;
+    sig.last = p;
+    sig.lastMid = p;
+    sig.ctx.beginPath();
+    sig.ctx.arc(p.x, p.y, 1.3, 0, Math.PI * 2);
+    sig.ctx.fill();
+    sigExtend(p);
+    if (!sig.hasInk) { sig.hasInk = true; sigUpdateUI(); }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!sig.drawing) return;
+    e.preventDefault();
+    const p = sigPos(e);
+    const mid = { x: (sig.last.x + p.x) / 2, y: (sig.last.y + p.y) / 2 };
+    sig.ctx.beginPath();
+    sig.ctx.moveTo(sig.lastMid.x, sig.lastMid.y);
+    sig.ctx.quadraticCurveTo(sig.last.x, sig.last.y, mid.x, mid.y);
+    sig.ctx.stroke();
+    sig.lastMid = mid;
+    sig.last = p;
+    sigExtend(mid);
+    sigExtend(p);
+  });
+
+  const endStroke = () => {
+    if (!sig.drawing) return;
+    sig.drawing = false;
+    sig.ctx.beginPath();
+    sig.ctx.moveTo(sig.lastMid.x, sig.lastMid.y);
+    sig.ctx.lineTo(sig.last.x, sig.last.y);
+    sig.ctx.stroke();
+  };
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  $('#sig-clear').addEventListener('click', sigResetCanvas);
+  $('#sig-cancel').addEventListener('click', closeSigModal);
+  $('#sig-backdrop').addEventListener('click', closeSigModal);
+  $('#sig-save').addEventListener('click', saveSignature);
+  $('#sig-delete').addEventListener('click', deleteSignature);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('#sig-modal').hidden) closeSigModal();
+  });
+}
+
 /* ===================== Event ===================== */
 const IDENT_FIELDS = { 'in-nama': 'nama', 'in-posisi': 'posisi', 'in-lokasi': 'lokasi', 'in-nik': 'nik' };
 
@@ -551,6 +738,13 @@ function init() {
   };
   $('#rows-body').addEventListener('input', onRowField);
   $('#rows-body').addEventListener('change', onRowField);
+
+  $('#rows-body').addEventListener('click', e => {
+    const btn = e.target.closest('.sig-btn');
+    if (btn) openSigModal(btn.dataset.sigRow, btn.dataset.sigField);
+  });
+
+  initSigPad();
 
   const onTtd = e => {
     const t = e.target;

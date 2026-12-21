@@ -290,6 +290,73 @@ button { font: inherit; cursor: pointer; }
 
 .bottom-print { display: flex; justify-content: flex-end; padding-top: 4px; }
 
+/* ================= Tanda tangan digital (tabel paraf) ================= */
+.sig-cell { padding: 3px 4px !important; }
+.sig-btn {
+  appearance: none;
+  width: 100%; height: 32px;
+  border: 1px dashed #b9c6db; border-radius: 8px;
+  background: #fff; color: var(--brand);
+  font-size: 11.5px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 0 4px; overflow: hidden;
+  transition: border-color .15s ease, background .15s ease;
+}
+.sig-btn:hover { border-color: var(--brand); background: #f2f6ff; }
+.sig-btn.sig-signed { border-style: solid; border-color: #cfd9ea; }
+.sig-btn.sig-signed:hover { border-color: var(--brand); }
+.sig-btn img { max-height: 26px; max-width: 100%; object-fit: contain; display: block; }
+.sig-btn .sig-text { font-size: 12px; font-weight: 600; color: var(--ink); }
+
+.modal {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px;
+}
+.modal-backdrop { position: absolute; inset: 0; background: rgba(16, 24, 40, .52); }
+.modal-card {
+  position: relative;
+  width: min(560px, 100%);
+  background: #fff; border-radius: 18px;
+  padding: 20px 22px 18px;
+  box-shadow: 0 24px 60px rgba(16, 24, 40, .28);
+}
+.modal-head h3 { margin: 0 0 2px; font-size: 17px; }
+.modal-head p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+
+.sig-pad-wrap { position: relative; }
+#sig-canvas {
+  display: block; width: 100%; height: 190px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background:
+    linear-gradient(to bottom, transparent calc(100% - 35px), #d8e1ee calc(100% - 35px), #d8e1ee calc(100% - 34px), transparent calc(100% - 34px)),
+    #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+.sig-pad-hint {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: #98a6bb; font-size: 13px;
+  pointer-events: none;
+}
+
+.modal-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.modal-actions .spacer { flex: 1; }
+.btn-outline {
+  appearance: none; background: #fff; border: 1px solid var(--line);
+  color: #33445c; font-weight: 600; font-size: 13.5px;
+  padding: 9px 14px; border-radius: 10px;
+}
+.btn-outline:hover { background: #f4f7fc; }
+.btn-danger {
+  appearance: none; background: #fff; border: 1px solid #f3c6c6;
+  color: #c0392b; font-weight: 600; font-size: 13.5px;
+  padding: 9px 14px; border-radius: 10px;
+}
+.btn-danger:hover { background: #fdf3f2; }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+
 /* ================= Responsive ================= */
 @media (max-width: 860px) {
   .oc-list { grid-template-columns: 1fr; }
