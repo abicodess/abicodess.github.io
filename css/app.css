@@ -12,13 +12,17 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+html { color-scheme: only light; background: #edf1f7; }
 body {
   font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   background: var(--bg);
   color: var(--ink);
+  color-scheme: only light;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
+input, select, textarea, button { color-scheme: only light; }
+input, select, textarea { accent-color: var(--brand); }
 button { font: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
 @media screen { #print-root { display: none; } }
