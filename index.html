@@ -72,7 +72,7 @@
           <span class="step">2</span>
           <div>
             <h2>Rincian Lembur Harian</h2>
-            <p>Isi baris sesuai hari lembur. Kolom yang tidak diisi akan tercetak kosong. Tanggal terisi otomatis sesuai periode.</p>
+            <p>Isi baris sesuai hari lembur. Pilih Jadwal Kerja &rarr; Jam Mulai terisi otomatis; Jam Selesai diisi manual. Kolom yang tidak diisi akan tercetak kosong. Tanggal terisi otomatis sesuai periode.</p>
           </div>
         </div>
         <div class="table-scroll">
@@ -120,13 +120,12 @@
           <span class="step">4</span>
           <div>
             <h2>Tanda Tangan</h2>
-            <p>Nama &amp; tanggal di bagian bawah halaman 1. Tanda tangan &ldquo;Karyawan yang membuat absensi&rdquo; otomatis memakai paraf digital dari tabel lembur.</p>
+            <p>Nama &amp; tanggal di bagian bawah halaman 1. Kolom tanda tangan dikosongkan untuk ditandatangani manual.</p>
           </div>
         </div>
         <div class="grid-2">
           <div class="ttd-col">
             <h3>Karyawan yang membuat absensi</h3>
-            <div id="ttd-pembuat-preview" class="ttd-sig-preview"></div>
             <label class="field"><span>Nama</span><input data-ttd="pembuatNama" type="text" autocomplete="off"></label>
             <label class="field"><span>Tanggal</span><input data-ttd="pembuatTanggal" type="date"></label>
           </div>
@@ -146,28 +145,6 @@
       </div>
     </main>
   </section>
-
-  <!-- ================= Modal Tanda Tangan Digital ================= -->
-  <div id="sig-modal" class="modal" hidden>
-    <div id="sig-backdrop" class="modal-backdrop"></div>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sig-title">
-      <div class="modal-head">
-        <h3 id="sig-title">Tanda Tangan Digital</h3>
-        <p id="sig-sub"></p>
-      </div>
-      <div class="sig-pad-wrap">
-        <canvas id="sig-canvas"></canvas>
-        <span class="sig-pad-hint" id="sig-hint">Tanda tangan di sini</span>
-      </div>
-      <div class="modal-actions">
-        <button type="button" id="sig-clear" class="btn-outline">Hapus Coretan</button>
-        <button type="button" id="sig-delete" class="btn-danger" hidden>Hapus Tanda Tangan</button>
-        <span class="spacer"></span>
-        <button type="button" id="sig-cancel" class="btn-outline">Batal</button>
-        <button type="button" id="sig-save" class="btn-primary" disabled>Simpan</button>
-      </div>
-    </div>
-  </div>
 
   <div id="print-root" aria-hidden="true"></div>
 
