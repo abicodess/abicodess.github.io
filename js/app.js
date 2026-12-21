@@ -41,21 +41,26 @@ const pad2 = n => String(n).padStart(2, '0');
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]);
 
-/* Jam kerja per shift; Jam Mulai lembur otomatis = jam selesai shift yang dipilih. */
+/* Jam mulai lembur otomatis per shift; Jam Selesai selalu diisi manual. */
 const JADWAL_SHIFTS = [
-  { nama: 'Pagi', jamMulai: '07:00', jamSelesai: '15:00' },
-  { nama: 'Siang', jamMulai: '15:00', jamSelesai: '23:00' },
-  { nama: 'Malam', jamMulai: '23:00', jamSelesai: '07:00' },
+  { nama: 'Pagi', autoMulai: '18:00' },
+  { nama: 'Sore', autoMulai: '00:30' },
+  { nama: 'Malam', autoMulai: '08:30' },
 ];
+const LEGACY_SHIFT_NAMES = { Siang: 'Sore' };
 
-function shiftSelesai(nama) {
-  const sh = JADWAL_SHIFTS.find(s => s.nama === nama);
-  return sh ? sh.jamSelesai : '';
+function normalizeShift(nama) {
+  return LEGACY_SHIFT_NAMES[nama] || nama;
+}
+
+function shiftMulai(nama) {
+  const sh = JADWAL_SHIFTS.find(s => s.nama === normalizeShift(nama));
+  return sh ? sh.autoMulai : '';
 }
 
 function renderJamKerjaOptions() {
   $('#in-jamkerja').innerHTML = '<option value="">-</option>' + JADWAL_SHIFTS
-    .map(s => `<option value="${esc(s.nama)}">${esc(s.nama)} (${s.jamMulai}–${s.jamSelesai})</option>`)
+    .map(s => `<option value="${esc(s.nama)}">${esc(s.nama)} (mulai ${s.autoMulai})</option>`)
     .join('');
 }
 
@@ -129,7 +134,8 @@ function loadState() {
     if (LEGACY_OC_IDS[s.ocId]) s.ocId = LEGACY_OC_IDS[s.ocId];
     delete s.ttdImg;
     const d = defaultState();
-    let jamKerja = JADWAL_SHIFTS.some(j => j.nama === s.jamKerja) ? s.jamKerja : '';
+    let jamKerja = normalizeShift(s.jamKerja);
+    if (!JADWAL_SHIFTS.some(j => j.nama === jamKerja)) jamKerja = '';
     const rows = {};
     if (s.rows && typeof s.rows === 'object') {
       for (const [k, v] of Object.entries(s.rows)) {
@@ -137,13 +143,14 @@ function loadState() {
         const row = { ...v };
         delete row.ttd;
         if (row.jadwal) {
-          if (!jamKerja && JADWAL_SHIFTS.some(j => j.nama === row.jadwal)) jamKerja = row.jadwal;
+          const jad = normalizeShift(row.jadwal);
+          if (!jamKerja && JADWAL_SHIFTS.some(j => j.nama === jad)) jamKerja = jad;
           delete row.jadwal;
         }
         rows[k] = row;
       }
     }
-    const auto = shiftSelesai(jamKerja);
+    const auto = shiftMulai(jamKerja);
     if (auto) Object.values(rows).forEach(r => { if (!r.mulaiManual && !r.mulai && rowHasContent(r)) r.mulai = auto; });
     return {
       ...d,
@@ -703,7 +710,7 @@ function init() {
 
   $('#in-jamkerja').addEventListener('change', e => {
     state.jamKerja = e.target.value;
-    const auto = shiftSelesai(state.jamKerja);
+    const auto = shiftMulai(state.jamKerja);
     if (auto) {
       Object.values(state.rows).forEach(r => {
         if (r && !r.mulaiManual && rowHasContent(r)) r.mulai = auto;
@@ -724,7 +731,7 @@ function init() {
       row.mulaiManual = !!inp.value;
     } else if (!row.mulaiManual) {
       const content = rowHasContent(row);
-      const next = content ? shiftSelesai(state.jamKerja) : '';
+      const next = content ? shiftMulai(state.jamKerja) : '';
       const val = next || (content ? row.mulai : '');
       if (val !== row.mulai) {
         row.mulai = val;
