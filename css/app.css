@@ -220,7 +220,8 @@ button { font: inherit; cursor: pointer; }
 .input-table td.c { text-align: center; color: var(--muted); padding: 4px 6px; }
 .input-table td.c .tgl { font-weight: 600; font-size: 12.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .input-table td.c .hari { font-size: 11px; color: var(--muted); }
-.input-table td input {
+.input-table td input,
+.input-table td select {
   width: 100%; height: 38px;
   border: none; outline: none;
   padding: 6px 8px;
@@ -228,8 +229,9 @@ button { font: inherit; cursor: pointer; }
   color: var(--ink);
   background: transparent;
 }
-.input-table td input[type="time"] { padding: 6px 4px; text-align: center; }
-.input-table td input:focus {
+.input-table td select { padding: 0 4px; text-align: center; text-align-last: center; cursor: pointer; }
+.input-table td input:focus,
+.input-table td select:focus {
   background: #eef4ff;
   box-shadow: inset 0 0 0 2px var(--brand);
   border-radius: 6px;

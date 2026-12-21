@@ -40,6 +40,18 @@ const pad2 = n => String(n).padStart(2, '0');
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]);
 
+const TIME_OPTIONS = (() => {
+  const out = [];
+  for (let m = 0; m < 24 * 60; m += 30) out.push(`${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`);
+  return out;
+})();
+
+function timeSelectHtml(field, value, aria) {
+  const v = value || '';
+  const opts = !v || TIME_OPTIONS.includes(v) ? TIME_OPTIONS : [...TIME_OPTIONS, v].sort();
+  return `<select data-field="${field}" aria-label="${esc(aria)}"><option value="">--:--</option>${opts.map(t => `<option value="${esc(t)}"${t === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+}
+
 /* ===================== State & penyimpanan ===================== */
 function isoKey(d) {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -220,8 +232,8 @@ function renderRows() {
       <td class="c"><div class="tgl">${tgl}</div><div class="hari">${HARI[d.getDay()]}</div></td>
       <td><input type="text" data-field="lokasi" list="lokasi-options" value="${esc(r.lokasi)}" autocomplete="off" aria-label="Lokasi ${tgl}"></td>
       <td><input type="text" data-field="jadwal" value="${esc(r.jadwal)}" autocomplete="off" aria-label="Jadwal kerja ${tgl}"></td>
-      <td><input type="time" data-field="mulai" value="${esc(r.mulai)}" aria-label="Jam mulai ${tgl}"></td>
-      <td><input type="time" data-field="selesai" value="${esc(r.selesai)}" aria-label="Jam selesai ${tgl}"></td>
+      <td>${timeSelectHtml('mulai', r.mulai, `Jam mulai ${tgl}`)}</td>
+      <td>${timeSelectHtml('selesai', r.selesai, `Jam selesai ${tgl}`)}</td>
       <td class="sig-cell">${sigCellHtml(r, key)}</td>
       <td><input type="text" data-field="parafUser" value="${esc(r.parafUser)}" autocomplete="off" aria-label="Paraf user ${tgl}"></td>
       <td><input type="text" data-field="keterangan" value="${esc(r.keterangan)}" autocomplete="off" aria-label="Keterangan ${tgl}"></td>
@@ -663,8 +675,8 @@ function init() {
     save(); renderRows(); updatePeriodeText(); renderSplList();
   });
 
-  $('#rows-body').addEventListener('input', e => {
-    const inp = e.target.closest('input[data-field]');
+  const onRowField = e => {
+    const inp = e.target.closest('input[data-field], select[data-field]');
     if (!inp) return;
     const tr = inp.closest('tr');
     const key = tr.dataset.key;
@@ -675,7 +687,9 @@ function init() {
     if (sigCell) sigCell.innerHTML = sigCellHtml(row, key);
     save();
     renderSplList();
-  });
+  };
+  $('#rows-body').addEventListener('input', onRowField);
+  $('#rows-body').addEventListener('change', onRowField);
 
   $('#rows-body').addEventListener('click', e => {
     const btn = e.target.closest('.sig-btn');
