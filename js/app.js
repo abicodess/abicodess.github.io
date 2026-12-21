@@ -72,10 +72,15 @@ function ketValue(kat, ticket) {
   return ticket.trim() ? kat + '#' + ticket : '';
 }
 
+const KET_HINT = {
+  Troubleshoot: 'nomor tiket',
+  Gamas: 'Daerah/nomor tiket/outage',
+  Instalasi: 'ORD/Akun/nama pelanggan',
+  Manual: 'keterangan manual',
+};
+
 function ketPlaceholder(kat) {
-  if (kat && kat !== 'Manual') return 'nomor tiket';
-  if (kat === 'Manual') return 'keterangan manual';
-  return 'pilih kategori / ketik manual';
+  return KET_HINT[kat] || 'pilih kategori / ketik manual';
 }
 
 function syncKetCell(tr, kat) {
