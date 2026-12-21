@@ -128,6 +128,16 @@ function fmtDMYFromISO(iso) {
   return `${d}/${m}/${y}`;
 }
 
+function fmtLongDate(d) {
+  return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function fmtLongDateFromISO(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return `${Number(d)} ${BULAN[Number(m) - 1]} ${y}`;
+}
+
 function defaultSpl(overrides) {
   return {
     nama: '', jabatan: '', hariTanggal: '',
@@ -321,7 +331,7 @@ function deriveSpls() {
       return {
         nama: id.nama,
         jabatan: id.posisi,
-        hariTanggal: `${HARI[d.getDay()]}, ${fmtDMY(d)}`,
+        hariTanggal: `${HARI[d.getDay()]}, ${fmtLongDate(d)}`,
         waktuMulai: r.mulai || '',
         waktuSelesai: r.selesai || '',
         keperluan: r.keterangan || '',
@@ -554,7 +564,7 @@ function renderPrint() {
 
   const splBlock = spl => {
     const tempat = esc(String(spl.kota || '').trim() || 'Jakarta');
-    const tglSurat = spl.tanggalSurat ? fmtDMYFromISO(spl.tanggalSurat) : '____/____/______';
+    const tglSurat = spl.tanggalSurat ? fmtLongDateFromISO(spl.tanggalSurat) : '____/____/______';
     return `
     <div class="spl-block">
       <div class="spl-box">
