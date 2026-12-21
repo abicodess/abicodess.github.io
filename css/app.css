@@ -185,7 +185,7 @@ button { font: inherit; cursor: pointer; }
   border-radius: 12px;
 }
 .input-table {
-  width: 100%; min-width: 1040px;
+  width: 100%; min-width: 1120px;
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 13px;
@@ -239,7 +239,12 @@ button { font: inherit; cursor: pointer; }
 .input-table tr.row-filled td { background: #f7faff; }
 .input-table tr.row-filled td.c .tgl { color: var(--brand); }
 
-.ket-wrap { display: flex; align-items: center; height: 38px; padding-left: 8px; min-width: 0; }
+.ket-wrap { display: flex; align-items: center; gap: 5px; height: 38px; padding: 0 6px; min-width: 0; }
+.input-table .ket-wrap select {
+  flex: 0 0 auto; width: auto; max-width: 46%; height: 28px;
+  padding: 0 4px; border: 1px solid var(--line); border-radius: 6px;
+  background: #fff; color: var(--ink); font-size: 12px; cursor: pointer;
+}
 .ket-prefix { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--brand); white-space: nowrap; user-select: none; }
 .input-table .ket-wrap input { flex: 1 1 auto; min-width: 0; padding-left: 2px; }
 .input-table td input.time-inp { font-variant-numeric: tabular-nums; }

@@ -29,7 +29,7 @@ function warmLogos() {
   });
 }
 const LOKASI_OPTIONS = ['Branch Jakarta Ciracas'];
-const ROW_META_KEYS = new Set(['ttd', 'ttdKaryawan']);
+const ROW_META_KEYS = new Set(['ttd', 'ttdKaryawan', 'kategori']);
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -46,12 +46,45 @@ function timeInputHtml(field, value, aria) {
   return `<input type="text" class="time-inp" data-field="${field}" value="${esc(value)}" placeholder="HH:MM" maxlength="5" autocomplete="off" aria-label="${esc(aria)}">`;
 }
 
-/* Keterangan Kegiatan Kerja bertemplate "Troubleshoot#<nomor tiket>". */
-const KET_PREFIX = 'Troubleshoot#';
+/* Keterangan Kegiatan Kerja: dropdown kategori Troubleshoot / Gamas / Instalasi (tercetak "Kategori#<nomor tiket>") atau Manual (bebas). */
+const KET_KATEGORI = ['Troubleshoot', 'Gamas', 'Instalasi', 'Manual'];
 
-function ketTicket(v) {
-  const s = String(v ?? '');
-  return s.startsWith(KET_PREFIX) ? s.slice(KET_PREFIX.length) : s;
+function ketKategori(k) {
+  return KET_KATEGORI.includes(k) ? k : '';
+}
+
+function ketParts(row) {
+  const ket = String((row && row.keterangan) || '');
+  const stored = ketKategori(row && row.kategori);
+  if (!stored) {
+    const pref = KET_KATEGORI.find(k => k !== 'Manual' && ket.startsWith(k + '#'));
+    if (pref) return { kat: pref, ticket: ket.slice(pref.length + 1) };
+    return ket ? { kat: 'Manual', ticket: ket } : { kat: '', ticket: '' };
+  }
+  if (stored === 'Manual') return { kat: stored, ticket: ket };
+  const pre = stored + '#';
+  return { kat: stored, ticket: ket.startsWith(pre) ? ket.slice(pre.length) : ket };
+}
+
+function ketValue(kat, ticket) {
+  if (!kat || !ketKategori(kat)) return '';
+  if (kat === 'Manual') return ticket;
+  return ticket.trim() ? kat + '#' + ticket : '';
+}
+
+function ketPlaceholder(kat) {
+  if (kat && kat !== 'Manual') return 'nomor tiket';
+  if (kat === 'Manual') return 'keterangan manual';
+  return 'pilih kategori / ketik manual';
+}
+
+function syncKetCell(tr, kat) {
+  const prefix = tr.querySelector('.ket-prefix');
+  const inp = tr.querySelector('input[data-field="keterangan"]');
+  const pre = kat && kat !== 'Manual' ? kat + '#' : '';
+  prefix.textContent = pre;
+  prefix.hidden = !pre;
+  inp.placeholder = ketPlaceholder(kat);
 }
 
 /* Tanda tangan digital per sel paraf (tiap baris & kolom punya tanda tangan sendiri). */
@@ -130,6 +163,9 @@ function loadState() {
         delete row.ttdUser;
         delete row.jadwal;
         delete row.mulaiManual;
+        const kp = ketParts(row);
+        row.kategori = kp.kat;
+        row.keterangan = ketValue(kp.kat, kp.ticket);
         rows[k] = row;
       }
     }
@@ -238,6 +274,8 @@ function renderRows() {
     const key = isoKey(d);
     const r = state.rows[key] || {};
     const tgl = fmtDMY(d);
+    const kp = ketParts(r);
+    const ketPre = kp.kat && kp.kat !== 'Manual' ? kp.kat + '#' : '';
     return `<tr data-key="${key}">
       <td class="c">${i + 1}</td>
       <td class="c"><div class="tgl">${tgl}</div><div class="hari">${HARI[d.getDay()]}</div></td>
@@ -246,7 +284,14 @@ function renderRows() {
       <td>${timeInputHtml('selesai', r.selesai, `Jam selesai ${tgl}`)}</td>
       <td class="sig-cell">${sigCellHtml(r, key, 'ttdKaryawan', 'Paraf karyawan')}</td>
       <td><input type="text" data-field="parafUser" value="${esc(r.parafUser)}" autocomplete="off" aria-label="Paraf user ${tgl}"></td>
-      <td class="ket-cell"><div class="ket-wrap"><span class="ket-prefix">${esc(KET_PREFIX)}</span><input type="text" data-field="keterangan" value="${esc(ketTicket(r.keterangan))}" placeholder="nomor tiket" autocomplete="off" aria-label="Nomor tiket keterangan ${tgl}"></div></td>
+      <td class="ket-cell"><div class="ket-wrap">
+        <select data-ket-kategori aria-label="Kategori keterangan ${tgl}">
+          <option value=""${kp.kat === '' ? ' selected' : ''}>-</option>
+          ${KET_KATEGORI.map(k => `<option${kp.kat === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}
+        </select>
+        <span class="ket-prefix"${ketPre ? '' : ' hidden'}>${esc(ketPre)}</span>
+        <input type="text" data-field="keterangan" value="${esc(kp.ticket)}" placeholder="${esc(ketPlaceholder(kp.kat))}" autocomplete="off" aria-label="Keterangan ${tgl}">
+      </div></td>
     </tr>`;
   }).join('');
   syncRowHighlight();
@@ -733,18 +778,25 @@ function init() {
 
   const onRowField = e => {
     const inp = e.target.closest('input[data-field]');
-    if (!inp) return;
+    if (!inp || !inp.isConnected) return;
     const tr = inp.closest('tr');
     const key = tr.dataset.key;
     const row = state.rows[key] || (state.rows[key] = {});
     const field = inp.dataset.field;
     if (field === 'keterangan') {
-      let ticket = inp.value;
-      if (/^Troubleshoot#/i.test(ticket)) {
-        ticket = ticket.replace(/^Troubleshoot#/i, '');
-        inp.value = ticket;
+      let kat = ketKategori(row.kategori);
+      if (!kat && e.type === 'input' && inp.value.trim()) {
+        kat = 'Manual';
+        row.kategori = kat;
+        const sel = tr.querySelector('select[data-ket-kategori]');
+        if (sel) sel.value = kat;
+        syncKetCell(tr, kat);
       }
-      row.keterangan = ticket.trim() ? KET_PREFIX + ticket : '';
+      if (kat && kat !== 'Manual') {
+        const pre = kat + '#';
+        if (inp.value.startsWith(pre)) inp.value = inp.value.slice(pre.length);
+      }
+      row.keterangan = ketValue(kat, inp.value);
     } else {
       row[field] = inp.value;
     }
@@ -754,6 +806,22 @@ function init() {
   };
   $('#rows-body').addEventListener('input', onRowField);
   $('#rows-body').addEventListener('change', onRowField);
+
+  $('#rows-body').addEventListener('change', e => {
+    const sel = e.target.closest('select[data-ket-kategori]');
+    if (!sel) return;
+    const tr = sel.closest('tr');
+    const key = tr.dataset.key;
+    const row = state.rows[key] || (state.rows[key] = {});
+    const { ticket } = ketParts(row);
+    const kat = ketKategori(sel.value);
+    row.kategori = kat;
+    row.keterangan = ketValue(kat, ticket);
+    tr.classList.toggle('row-filled', whenAnyFilled(row));
+    save();
+    renderRows();
+    renderSplList();
+  });
 
   $('#rows-body').addEventListener('click', e => {
     const btn = e.target.closest('.sig-btn');
