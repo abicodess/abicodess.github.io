@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Lembur Online</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231747b8'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='700' text-anchor='middle' fill='%23fff'%3EFL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/print.css" media="print">
+</head>
+<body>
+
+  <!-- ================= Pilih OC ================= -->
+  <section id="screen-oc" class="screen-oc">
+    <div class="oc-wrap">
+      <div class="brand"><span class="brand-mark">FL</span>Form Lembur Online</div>
+      <h1>Pilih Outsourcing</h1>
+      <p class="muted">Pilih perusahaan outsourcing kamu untuk mulai mengisi form lembur.</p>
+      <div id="oc-list" class="oc-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= Form ================= -->
+  <section id="screen-form" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button id="btn-back" class="btn-ghost" type="button">&#8592; Ganti OC</button>
+        <div class="topbar-oc">
+          <span id="topbar-logo" class="topbar-logo"></span>
+          <span id="topbar-name" class="topbar-name"></span>
+        </div>
+        <button id="btn-print-top" class="btn-primary btn-print" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Cetak / Print
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+
+      <!-- 1. Data Karyawan -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">1</span>
+          <div>
+            <h2>Data Karyawan</h2>
+            <p>Identitas yang tercantum di bagian atas form tunjangan kerja.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <label class="field"><span>Nama Lengkap</span><input id="in-nama" type="text" autocomplete="off"></label>
+          <label class="field"><span>Posisi</span><input id="in-posisi" type="text" autocomplete="off"></label>
+          <label class="field"><span>Lokasi</span><input id="in-lokasi" type="text" autocomplete="off" list="lokasi-options"></label>
+          <label class="field"><span id="lbl-nik">NIK Biznet</span><input id="in-nik" type="text" autocomplete="off" inputmode="numeric"></label>
+        </div>
+        <div class="periode-row">
+          <div class="field">
+            <span>Periode (mulai tanggal 16)</span>
+            <div class="periode-selects">
+              <select id="in-bulan" aria-label="Bulan periode"></select>
+              <select id="in-tahun" aria-label="Tahun periode"></select>
+            </div>
+          </div>
+          <div class="periode-info">Periode tercetak: <strong id="periode-text"></strong></div>
+        </div>
+      </section>
+
+      <!-- 2. Rincian Lembur -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">2</span>
+          <div>
+            <h2>Rincian Lembur Harian</h2>
+            <p>Isi baris sesuai hari lembur. Kolom yang tidak diisi akan tercetak kosong. Tanggal terisi otomatis sesuai periode.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="input-table">
+            <colgroup>
+              <col class="col-no"><col class="col-tgl"><col class="col-lok"><col class="col-jad">
+              <col class="col-mulai"><col class="col-selesai"><col class="col-pk"><col class="col-pu"><col class="col-ket">
+            </colgroup>
+            <thead>
+              <tr>
+                <th rowspan="2">No</th>
+                <th rowspan="2">Tanggal</th>
+                <th rowspan="2">Lokasi</th>
+                <th rowspan="2">Jadwal Kerja</th>
+                <th colspan="2">Jam Lembur</th>
+                <th rowspan="2">Paraf Karyawan</th>
+                <th rowspan="2">Paraf User</th>
+                <th rowspan="2">Keterangan Kegiatan Kerja</th>
+              </tr>
+              <tr>
+                <th>Mulai</th>
+                <th>Selesai</th>
+              </tr>
+            </thead>
+            <tbody id="rows-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. SPL -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">3</span>
+          <div>
+            <h2>Surat Perintah Lembur (SPL)</h2>
+            <p>Terisi otomatis dari tabel Rincian Lembur &mdash; satu SPL untuk tiap baris yang diisi, tidak perlu input ulang. Saat dicetak maksimal 4 SPL per halaman &mdash; selebihnya otomatis lanjut ke halaman berikutnya.</p>
+          </div>
+        </div>
+        <div id="spl-list" class="spl-list"></div>
+      </section>
+
+      <!-- 4. Tanda tangan -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">4</span>
+          <div>
+            <h2>Tanda Tangan</h2>
+            <p>Nama &amp; tanggal di bagian bawah halaman 1. Tanda tangan &ldquo;Karyawan yang membuat absensi&rdquo; otomatis memakai paraf digital dari tabel lembur.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="ttd-col">
+            <h3>Karyawan yang membuat absensi</h3>
+            <div id="ttd-pembuat-preview" class="ttd-sig-preview"></div>
+            <label class="field"><span>Nama</span><input data-ttd="pembuatNama" type="text" autocomplete="off"></label>
+            <label class="field"><span>Tanggal</span><input data-ttd="pembuatTanggal" type="date"></label>
+          </div>
+          <div class="ttd-col">
+            <h3>Mengetahui atasan</h3>
+            <label class="field"><span>Nama</span><input data-ttd="atasanNama" type="text" autocomplete="off"></label>
+            <label class="field"><span>Tanggal</span><input data-ttd="atasanTanggal" type="date"></label>
+          </div>
+        </div>
+      </section>
+
+      <div class="bottom-print">
+        <button id="btn-print-bottom" class="btn-primary btn-print btn-big" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Cetak / Print
+        </button>
+      </div>
+    </main>
+  </section>
+
+  <!-- ================= Modal Tanda Tangan Digital ================= -->
+  <div id="sig-modal" class="modal" hidden>
+    <div id="sig-backdrop" class="modal-backdrop"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sig-title">
+      <div class="modal-head">
+        <h3 id="sig-title">Tanda Tangan Digital</h3>
+        <p id="sig-sub"></p>
+      </div>
+      <div class="sig-pad-wrap">
+        <canvas id="sig-canvas"></canvas>
+        <span class="sig-pad-hint" id="sig-hint">Tanda tangan di sini</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="sig-clear" class="btn-outline">Hapus Coretan</button>
+        <button type="button" id="sig-delete" class="btn-danger" hidden>Hapus Tanda Tangan</button>
+        <span class="spacer"></span>
+        <button type="button" id="sig-cancel" class="btn-outline">Batal</button>
+        <button type="button" id="sig-save" class="btn-primary" disabled>Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="print-root" aria-hidden="true"></div>
+
+  <datalist id="lokasi-options"></datalist>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+@page { size: A4 portrait; margin: 0; }
+
+html, body { background: #fff !important; }
+
+#screen-oc, #screen-form { display: none !important; }
+#print-root { display: block !important; }
+
+#print-root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000;
+  font-size: 8pt;
+  line-height: 1.25;
+}
+
+.sheet {
+  width: 210mm;
+  height: 296.5mm;
+  padding: 11mm 13mm 9mm;
+  box-sizing: border-box;
+  background: #fff;
+  position: relative;
+  overflow: hidden;
+  page-break-after: always;
+  break-after: page;
+}
+.sheet:last-child { page-break-after: auto; break-after: auto; }
+
+/* ===================== HALAMAN 1 : FORM TUNJANGAN KERJA ===================== */
+.doc-head { position: relative; text-align: center; }
+.doc-head h1 { font-size: 11pt; margin: 0; padding-top: 2mm; font-weight: 700; letter-spacing: .2pt; }
+.doc-head .logos {
+  position: absolute; top: 0; right: 0;
+  display: flex; align-items: center; gap: 4mm;
+}
+.logo-oc { height: 10mm; width: auto; max-width: 42mm; object-fit: contain; display: inline-block; mix-blend-mode: multiply; }
+.logo-biznet { height: 7.6mm; width: auto; max-width: 34mm; object-fit: contain; display: inline-block; mix-blend-mode: multiply; }
+.oc-text-logo { font-weight: 700; font-size: 13pt; line-height: 10mm; }
+
+.identitas {
+  width: 88mm;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin-top: 1.6mm;
+  font-size: 8pt;
+}
+.identitas th, .identitas td {
+  border: 0.75pt solid #000;
+  height: 5.4mm;
+  padding: 0 1.6mm;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+.identitas th { width: 48%; text-align: center; font-weight: 400; }
+.identitas td { text-align: left; font-weight: 400; }
+
+.periode-line { text-align: center; font-size: 8.5pt; margin: 2.4mm 0 1.4mm; }
+
+table.lembur {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 7pt;
+}
+table.lembur th, table.lembur td {
+  border: 0.75pt solid #000;
+  padding: 0 1mm;
+  box-sizing: border-box;
+}
+table.lembur thead th {
+  background: #d9e0f1;
+  font-weight: 700;
+  text-align: center;
+  font-size: 7pt;
+  line-height: 1.12;
+  padding: 0.55mm 0.5mm;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+table.lembur thead tr.h1 th { height: 4.3mm; }
+table.lembur thead tr.h2 th { height: 3.4mm; }
+table.lembur tbody td {
+  height: 5.45mm;
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  padding-top: 0.3mm;
+  padding-bottom: 0.3mm;
+}
+table.lembur td.tc { text-align: center; }
+table.lembur td .sig-img { display: block; margin: 0 auto; max-height: 4.6mm; max-width: 96%; object-fit: contain; }
+
+.catatan { margin-top: 2.6mm; font-size: 7.4pt; line-height: 1.4; }
+.catatan p { margin: 0; }
+
+.ttd-grid { display: flex; margin-top: 6mm; }
+.ttd-block { flex: 1; text-align: center; padding: 0 2mm; font-size: 8pt; }
+.ttd-space { height: 17mm; display: flex; align-items: flex-end; justify-content: center; }
+.ttd-sign-img { max-height: 15mm; max-width: 48mm; object-fit: contain; display: block; }
+.ttd-date { text-align: left; margin-top: 1.6mm; padding-left: 2mm; }
+
+/* ===================== HALAMAN SPL (maks. 4 SPL per halaman) ===================== */
+.sheet-spl { padding: 10mm 13mm 7mm; }
+
+.spl-block { margin-bottom: 2.6mm; }
+.spl-block:last-child { margin-bottom: 0; }
+
+.spl-box {
+  position: relative;
+  border: 1.1pt solid #000;
+  padding: 1.8mm 4.5mm 3mm;
+  box-sizing: border-box;
+}
+.spl-title {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 11.5pt;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: underline;
+  margin: 0.2mm 0 1.6mm;
+  line-height: 1.15;
+}
+.spl-logo { position: absolute; top: 2.2mm; right: 4mm; height: 6.8mm; width: auto; max-width: 32mm; object-fit: contain; mix-blend-mode: multiply; }
+.spl-logo.oc-text-logo { height: auto; line-height: 6.8mm; font-size: 11pt; }
+
+.spl-rows { font-size: 7.8pt; }
+.spl-line { display: flex; align-items: flex-end; min-height: 4.15mm; }
+.spl-label { flex: 0 0 53mm; padding-bottom: 0.45mm; white-space: nowrap; }
+.spl-colon { flex: 0 0 3mm; text-align: center; padding-bottom: 0.45mm; }
+.spl-fill {
+  flex: 1;
+  border-bottom: 0.7pt solid #000;
+  padding: 0 1.3mm 0.35mm;
+  min-height: 3.2mm;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  font-size: 7.8pt;
+}
+.spl-time {
+  display: flex;
+  flex: 1;
+  border-bottom: 0.7pt solid #000;
+  padding: 0 1.3mm 0.35mm;
+  min-height: 3.2mm;
+  box-sizing: border-box;
+  align-items: flex-end;
+  font-size: 7.8pt;
+}
+.spl-time .t1 { flex: 0 0 30mm; }
+.spl-time em { font-style: normal; flex: 0 0 8mm; text-align: center; }
+.spl-time .t2 { flex: 1; }
+
+.spl-after { margin: 1.9mm 0 0; font-size: 7.8pt; }
+.spl-place { margin: 1.7mm 0 0; font-size: 7.8pt; }
+.spl-approve { margin: 0.6mm 0 0; font-size: 7.8pt; }
+.spl-sign-space { height: 7.2mm; }
+.spl-sign-line { width: 52mm; border-bottom: 1.2pt solid #000; }
+.spl-sign-role { margin: 0.4mm 0 0; font-size: 7.8pt; }
+
+.spl-note { display: flex; margin-top: 1.1mm; font-size: 6.9pt; padding-left: 1mm; }
+.spl-note .k { flex: 0 0 53mm; white-space: nowrap; }
+.spl-note .c { flex: 0 0 3mm; text-align: center; }
