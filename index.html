@@ -253,6 +253,22 @@
     </div>
   </div>
 
+  <!-- ================= Modal Konfirmasi ================= -->
+  <div id="confirm-modal" class="modal" hidden>
+    <div id="confirm-backdrop" class="modal-backdrop"></div>
+    <div class="modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
+      <div class="modal-head">
+        <h3 id="confirm-title"></h3>
+        <p id="confirm-msg"></p>
+      </div>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button type="button" id="confirm-cancel" class="btn-outline">Batal</button>
+        <button type="button" id="confirm-ok" class="btn-primary">Ya</button>
+      </div>
+    </div>
+  </div>
+
   <div id="print-root" aria-hidden="true"></div>
 
   <datalist id="lokasi-options"></datalist>

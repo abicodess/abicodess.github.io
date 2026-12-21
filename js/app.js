@@ -566,6 +566,25 @@ function showSaveStatus(msg, isErr) {
   clearTimeout(saveStatusTimer);
   if (msg) saveStatusTimer = setTimeout(() => { el.hidden = true; }, 4000);
 }
+/* Konfirmasi in-page (bukan confirm() bawaan) supaya tetap merespons di browser mobile yang memblokir dialog JS. */
+let confirmCb = null;
+function askConfirm(title, msg, okLabel, danger, onOk) {
+  confirmCb = onOk;
+  $('#confirm-title').textContent = title;
+  $('#confirm-msg').textContent = msg;
+  const okBtn = $('#confirm-ok');
+  okBtn.textContent = okLabel;
+  okBtn.className = danger ? 'btn-danger' : 'btn-primary';
+  $('#confirm-modal').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeConfirm(ok) {
+  const cb = confirmCb;
+  confirmCb = null;
+  $('#confirm-modal').hidden = true;
+  if ($('#sig-modal').hidden) document.body.style.overflow = '';
+  if (ok && cb) cb();
+}
 function renderSaved() {
   const box = $('#saved-list');
   if (!box) return;
@@ -618,41 +637,43 @@ function saveCurrentData() {
 function loadSavedData(id) {
   const entry = loadSaved().find(e => e.id === id);
   if (!entry) return;
-  if (!confirm(`Muat data "${entry.name}"? Isian form saat ini akan diganti.`)) return;
-  let next = null;
-  try { next = normalizeState(JSON.parse(JSON.stringify(entry.state))); } catch { next = null; }
-  if (!next || !getOC(next.ocId)) { showSaveStatus('Data tersimpan tidak bisa dimuat (rusak).', true); return; }
-  closeSigModal();
-  selectedKey = '';
-  parafHtml = '';
-  state = next;
-  save();
-  openForm();
-  renderSaved();
-  showSaveStatus(`Dimuat: ${entry.name}`);
+  askConfirm('Muat data tersimpan?', `Muat data "${entry.name}"? Isian form saat ini akan diganti.`, 'Muat', false, () => {
+    let next = null;
+    try { next = normalizeState(JSON.parse(JSON.stringify(entry.state))); } catch { next = null; }
+    if (!next || !getOC(next.ocId)) { showSaveStatus('Data tersimpan tidak bisa dimuat (rusak).', true); return; }
+    closeSigModal();
+    selectedKey = '';
+    parafHtml = '';
+    state = next;
+    save();
+    openForm();
+    renderSaved();
+    showSaveStatus(`Dimuat: ${entry.name}`);
+  });
 }
 function deleteSavedData(id) {
-  const list = loadSaved();
-  const entry = list.find(e => e.id === id);
+  const entry = loadSaved().find(e => e.id === id);
   if (!entry) return;
-  if (!confirm(`Hapus data tersimpan "${entry.name}"?`)) return;
-  if (!writeSaved(list.filter(e => e.id !== id))) { showSaveStatus('Gagal menghapus data tersimpan.', true); return; }
-  renderSaved();
-  showSaveStatus(`Terhapus: ${entry.name}`);
+  askConfirm('Hapus data tersimpan?', `Hapus data tersimpan "${entry.name}"?`, 'Hapus', true, () => {
+    if (!writeSaved(loadSaved().filter(e => e.id !== id))) { showSaveStatus('Gagal menghapus data tersimpan.', true); return; }
+    renderSaved();
+    showSaveStatus(`Terhapus: ${entry.name}`);
+  });
 }
 function resetForm() {
-  if (!confirm('Reset semua isian form? Identitas, rincian lembur, tanda tangan, dan foto akan dikosongkan. Data yang sudah disimpan tidak ikut terhapus.')) return;
-  closeSigModal();
-  const fresh = defaultState();
-  fresh.ocId = state.ocId;
-  fresh.periode = { ...state.periode };
-  selectedKey = '';
-  parafHtml = '';
-  state = fresh;
-  save();
-  openForm();
-  renderSaved();
-  showSaveStatus('Semua isian form sudah direset.');
+  askConfirm('Reset semua isian?', 'Reset semua isian form? Identitas, rincian lembur, tanda tangan, dan foto akan dikosongkan. Data yang sudah disimpan tidak ikut terhapus.', 'Reset', true, () => {
+    closeSigModal();
+    const fresh = defaultState();
+    fresh.ocId = state.ocId;
+    fresh.periode = { ...state.periode };
+    selectedKey = '';
+    parafHtml = '';
+    state = fresh;
+    save();
+    openForm();
+    renderSaved();
+    showSaveStatus('Semua isian form sudah direset.');
+  });
 }
 
 function openForm() {
@@ -1011,7 +1032,9 @@ function initSigPad() {
   $('#sig-delete').addEventListener('click', deleteSignature);
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !$('#sig-modal').hidden) closeSigModal();
+    if (e.key !== 'Escape') return;
+    if (!$('#sig-modal').hidden) closeSigModal();
+    else if (!$('#confirm-modal').hidden) closeConfirm(false);
   });
 }
 
@@ -1171,6 +1194,9 @@ function init() {
   });
   $('#btn-save-data').addEventListener('click', saveCurrentData);
   $('#btn-reset').addEventListener('click', resetForm);
+  $('#confirm-ok').addEventListener('click', () => closeConfirm(true));
+  $('#confirm-cancel').addEventListener('click', () => closeConfirm(false));
+  $('#confirm-backdrop').addEventListener('click', () => closeConfirm(false));
 
   const onTtd = e => {
     const t = e.target;
