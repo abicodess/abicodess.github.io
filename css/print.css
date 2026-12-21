@@ -102,7 +102,9 @@ table.lembur td .sig-img { display: block; margin: 0 auto; max-height: 4.6mm; ma
 .ttd-space { height: 17mm; }
 .ttd-space .sig-img { display: block; margin: 0 auto; max-height: 15.5mm; max-width: 75%; object-fit: contain; }
 .ttd-space .sig-text { display: inline-block; line-height: 17mm; font-size: 10pt; font-weight: 600; }
-.ttd-date { text-align: left; margin-top: 1.6mm; padding-left: 2mm; }
+.ttd-name { line-height: 1.2; }
+/* Tanggal diletakkan sejajar di bawah nama (terpusat pada sumbu blok, teks rata kiri) agar kedua blok sinkron seperti form asli. */
+.ttd-date { width: 30mm; margin: 0.6mm auto 0; text-align: left; white-space: nowrap; line-height: 1.2; }
 
 /* ===================== HALAMAN SPL (maks. 4 SPL per halaman) ===================== */
 .sheet-spl { padding: 10mm 13mm 7mm; }
