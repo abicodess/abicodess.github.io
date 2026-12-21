@@ -184,14 +184,8 @@ button { font: inherit; cursor: pointer; }
   border: 1px solid var(--line);
   border-radius: 12px;
 }
-.jamkerja-row {
-  display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-.jamkerja-row select { min-width: 200px; width: auto; }
-
 .input-table {
-  width: 100%; min-width: 980px;
+  width: 100%; min-width: 1040px;
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 13px;
@@ -244,6 +238,11 @@ button { font: inherit; cursor: pointer; }
 }
 .input-table tr.row-filled td { background: #f7faff; }
 .input-table tr.row-filled td.c .tgl { color: var(--brand); }
+
+.ket-wrap { display: flex; align-items: center; height: 38px; padding-left: 8px; min-width: 0; }
+.ket-prefix { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--brand); white-space: nowrap; user-select: none; }
+.input-table .ket-wrap input { flex: 1 1 auto; min-width: 0; padding-left: 2px; }
+.input-table td input.time-inp { font-variant-numeric: tabular-nums; }
 
 /* ================= SPL / TTD ================= */
 .spl-list { display: flex; flex-direction: column; gap: 14px; }
@@ -406,7 +405,6 @@ button { font: inherit; cursor: pointer; }
   .container { padding: 16px 14px 44px; }
   .card { padding: 18px 16px 20px; }
   .periode-info { width: 100%; }
-  .jamkerja-row select { width: 100%; }
 }
 @media (max-width: 520px) {
   .topbar-name { display: none; }

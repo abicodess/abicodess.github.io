@@ -29,7 +29,7 @@ function warmLogos() {
   });
 }
 const LOKASI_OPTIONS = ['Branch Jakarta Ciracas'];
-const ROW_META_KEYS = new Set(['ttd', 'mulaiManual', 'ttdKaryawan']);
+const ROW_META_KEYS = new Set(['ttd', 'ttdKaryawan']);
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -41,31 +41,17 @@ const pad2 = n => String(n).padStart(2, '0');
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]);
 
-/* Jam mulai lembur otomatis per shift; Jam Selesai selalu diisi manual. */
-const JADWAL_SHIFTS = [
-  { nama: 'Pagi', autoMulai: '18:00' },
-  { nama: 'Sore', autoMulai: '00:30' },
-  { nama: 'Malam', autoMulai: '08:30' },
-];
-const LEGACY_SHIFT_NAMES = { Siang: 'Sore' };
-
-function normalizeShift(nama) {
-  return LEGACY_SHIFT_NAMES[nama] || nama;
-}
-
-function shiftMulai(nama) {
-  const sh = JADWAL_SHIFTS.find(s => s.nama === normalizeShift(nama));
-  return sh ? sh.autoMulai : '';
-}
-
-function renderJamKerjaOptions() {
-  $('#in-jamkerja').innerHTML = '<option value="">-</option>' + JADWAL_SHIFTS
-    .map(s => `<option value="${esc(s.nama)}">${esc(s.nama)} (mulai ${s.autoMulai})</option>`)
-    .join('');
-}
-
+/* Jam lembur diketik manual lewat keyboard (format HH:MM). */
 function timeInputHtml(field, value, aria) {
-  return `<input type="time" data-field="${field}" value="${esc(value)}" step="60" aria-label="${esc(aria)}">`;
+  return `<input type="text" class="time-inp" data-field="${field}" value="${esc(value)}" placeholder="HH:MM" maxlength="5" autocomplete="off" aria-label="${esc(aria)}">`;
+}
+
+/* Keterangan Kegiatan Kerja bertemplate "Troubleshoot#<nomor tiket>". */
+const KET_PREFIX = 'Troubleshoot#';
+
+function ketTicket(v) {
+  const s = String(v ?? '');
+  return s.startsWith(KET_PREFIX) ? s.slice(KET_PREFIX.length) : s;
 }
 
 /* Tanda tangan digital per sel paraf (tiap baris & kolom punya tanda tangan sendiri). */
@@ -120,7 +106,6 @@ function defaultState() {
     identitas: { nama: '', posisi: '', lokasi: '', nik: '' },
     periode: { bulan: now.getMonth(), tahun: now.getFullYear() },
     rows: {},
-    jamKerja: '',
     ttd: { pembuatNama: '', pembuatTanggal: '', atasanNama: '', atasanTanggal: '' },
     fotos: [],
   };
@@ -134,9 +119,8 @@ function loadState() {
     if (!s || typeof s !== 'object') return null;
     if (LEGACY_OC_IDS[s.ocId]) s.ocId = LEGACY_OC_IDS[s.ocId];
     delete s.ttdImg;
+    delete s.jamKerja;
     const d = defaultState();
-    let jamKerja = normalizeShift(s.jamKerja);
-    if (!JADWAL_SHIFTS.some(j => j.nama === jamKerja)) jamKerja = '';
     const rows = {};
     if (s.rows && typeof s.rows === 'object') {
       for (const [k, v] of Object.entries(s.rows)) {
@@ -144,23 +128,17 @@ function loadState() {
         const row = { ...v };
         delete row.ttd;
         delete row.ttdUser;
-        if (row.jadwal) {
-          const jad = normalizeShift(row.jadwal);
-          if (!jamKerja && JADWAL_SHIFTS.some(j => j.nama === jad)) jamKerja = jad;
-          delete row.jadwal;
-        }
+        delete row.jadwal;
+        delete row.mulaiManual;
         rows[k] = row;
       }
     }
-    const auto = shiftMulai(jamKerja);
-    if (auto) Object.values(rows).forEach(r => { if (!r.mulaiManual && !r.mulai && rowHasContent(r)) r.mulai = auto; });
     return {
       ...d,
       ...s,
       identitas: { ...d.identitas, ...(s.identitas || {}) },
       periode: { ...d.periode, ...(s.periode || {}) },
       rows,
-      jamKerja,
       ttd: { ...d.ttd, ...(s.ttd || {}) },
       fotos: Array.isArray(s.fotos) ? s.fotos.filter(isSig) : [],
     };
@@ -248,10 +226,6 @@ function whenAnyFilled(row) {
   return Object.entries(row || {}).some(([k, v]) => !ROW_META_KEYS.has(k) && String(v ?? '').trim() !== '');
 }
 
-function rowHasContent(row) {
-  return Object.entries(row || {}).some(([k, v]) => !ROW_META_KEYS.has(k) && k !== 'mulai' && String(v ?? '').trim() !== '');
-}
-
 function syncRowHighlight() {
   $$('#rows-body tr').forEach(tr => {
     tr.classList.toggle('row-filled', whenAnyFilled(state.rows[tr.dataset.key]));
@@ -272,7 +246,7 @@ function renderRows() {
       <td>${timeInputHtml('selesai', r.selesai, `Jam selesai ${tgl}`)}</td>
       <td class="sig-cell">${sigCellHtml(r, key, 'ttdKaryawan', 'Paraf karyawan')}</td>
       <td><input type="text" data-field="parafUser" value="${esc(r.parafUser)}" autocomplete="off" aria-label="Paraf user ${tgl}"></td>
-      <td><input type="text" data-field="keterangan" value="${esc(r.keterangan)}" autocomplete="off" aria-label="Keterangan ${tgl}"></td>
+      <td class="ket-cell"><div class="ket-wrap"><span class="ket-prefix">${esc(KET_PREFIX)}</span><input type="text" data-field="keterangan" value="${esc(ketTicket(r.keterangan))}" placeholder="nomor tiket" autocomplete="off" aria-label="Nomor tiket keterangan ${tgl}"></div></td>
     </tr>`;
   }).join('');
   syncRowHighlight();
@@ -393,7 +367,6 @@ function openForm() {
   populatePeriodeSelects();
   $('#in-bulan').value = String(state.periode.bulan);
   $('#in-tahun').value = String(state.periode.tahun);
-  $('#in-jamkerja').value = state.jamKerja;
 
   renderSplList();
   bindTtdValues();
@@ -727,7 +700,6 @@ function renderLokasiOptions() {
 function init() {
   renderOCList();
   renderLokasiOptions();
-  renderJamKerjaOptions();
   warmLogos();
 
   $('#oc-list').addEventListener('click', e => {
@@ -759,36 +731,22 @@ function init() {
     save(); renderRows(); updatePeriodeText(); renderSplList();
   });
 
-  $('#in-jamkerja').addEventListener('change', e => {
-    state.jamKerja = e.target.value;
-    const auto = shiftMulai(state.jamKerja);
-    if (auto) {
-      Object.values(state.rows).forEach(r => {
-        if (r && !r.mulaiManual && rowHasContent(r)) r.mulai = auto;
-      });
-    }
-    save(); renderRows(); renderSplList();
-  });
-
   const onRowField = e => {
-    const inp = e.target.closest('input[data-field], select[data-field]');
+    const inp = e.target.closest('input[data-field]');
     if (!inp) return;
     const tr = inp.closest('tr');
     const key = tr.dataset.key;
     const row = state.rows[key] || (state.rows[key] = {});
     const field = inp.dataset.field;
-    row[field] = inp.value;
-    if (field === 'mulai') {
-      row.mulaiManual = !!inp.value;
-    } else if (!row.mulaiManual) {
-      const content = rowHasContent(row);
-      const next = content ? shiftMulai(state.jamKerja) : '';
-      const val = next || (content ? row.mulai : '');
-      if (val !== row.mulai) {
-        row.mulai = val;
-        const mulaiInp = tr.querySelector('input[data-field="mulai"]');
-        if (mulaiInp) mulaiInp.value = val;
+    if (field === 'keterangan') {
+      let ticket = inp.value;
+      if (/^Troubleshoot#/i.test(ticket)) {
+        ticket = ticket.replace(/^Troubleshoot#/i, '');
+        inp.value = ticket;
       }
+      row.keterangan = ticket.trim() ? KET_PREFIX + ticket : '';
+    } else {
+      row[field] = inp.value;
     }
     tr.classList.toggle('row-filled', whenAnyFilled(row));
     save();
