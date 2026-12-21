@@ -193,46 +193,49 @@ function defaultState() {
   };
 }
 
+function normalizeState(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (LEGACY_OC_IDS[s.ocId]) s.ocId = LEGACY_OC_IDS[s.ocId];
+  delete s.ttdImg;
+  delete s.jamKerja;
+  const d = defaultState();
+  const rows = {};
+  if (s.rows && typeof s.rows === 'object') {
+    for (const [k, v] of Object.entries(s.rows)) {
+      if (!v || typeof v !== 'object') continue;
+      const row = { ...v };
+      delete row.ttd;
+      delete row.ttdUser;
+      const rawShift = row.shift || row.jadwal || '';
+      const sh = LEGACY_SHIFT_NAMES[rawShift] || rawShift;
+      if (SHIFTS.some(x => x.nama === sh)) row.shift = sh;
+      else delete row.shift;
+      delete row.jadwal;
+      delete row.mulaiManual;
+      const kp = ketParts(row);
+      row.kategori = kp.kat;
+      row.keterangan = ketValue(kp.kat, kp.ticket);
+      rows[k] = row;
+    }
+  }
+  const signed = Object.keys(rows).filter(k => isSig(rows[k].ttdKaryawan) || String(rows[k].parafKaryawan || '').trim()).sort();
+  for (const k of signed.slice(1)) { delete rows[k].ttdKaryawan; delete rows[k].parafKaryawan; }
+  return {
+    ...d,
+    ...s,
+    identitas: { ...d.identitas, ...(s.identitas || {}) },
+    periode: { ...d.periode, ...(s.periode || {}) },
+    rows,
+    ttd: { ...d.ttd, ...(s.ttd || {}) },
+    fotos: Array.isArray(s.fotos) ? s.fotos.filter(isSig) : [],
+  };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const s = JSON.parse(raw);
-    if (!s || typeof s !== 'object') return null;
-    if (LEGACY_OC_IDS[s.ocId]) s.ocId = LEGACY_OC_IDS[s.ocId];
-    delete s.ttdImg;
-    delete s.jamKerja;
-    const d = defaultState();
-    const rows = {};
-    if (s.rows && typeof s.rows === 'object') {
-      for (const [k, v] of Object.entries(s.rows)) {
-        if (!v || typeof v !== 'object') continue;
-        const row = { ...v };
-        delete row.ttd;
-        delete row.ttdUser;
-        const rawShift = row.shift || row.jadwal || '';
-        const sh = LEGACY_SHIFT_NAMES[rawShift] || rawShift;
-        if (SHIFTS.some(x => x.nama === sh)) row.shift = sh;
-        else delete row.shift;
-        delete row.jadwal;
-        delete row.mulaiManual;
-        const kp = ketParts(row);
-        row.kategori = kp.kat;
-        row.keterangan = ketValue(kp.kat, kp.ticket);
-        rows[k] = row;
-      }
-    }
-    const signed = Object.keys(rows).filter(k => isSig(rows[k].ttdKaryawan) || String(rows[k].parafKaryawan || '').trim()).sort();
-    for (const k of signed.slice(1)) { delete rows[k].ttdKaryawan; delete rows[k].parafKaryawan; }
-    return {
-      ...d,
-      ...s,
-      identitas: { ...d.identitas, ...(s.identitas || {}) },
-      periode: { ...d.periode, ...(s.periode || {}) },
-      rows,
-      ttd: { ...d.ttd, ...(s.ttd || {}) },
-      fotos: Array.isArray(s.fotos) ? s.fotos.filter(isSig) : [],
-    };
+    return normalizeState(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -524,6 +527,134 @@ function syncFileNameInput() {
   document.title = printFileName();
 }
 
+/* ===================== Data tersimpan & reset ===================== */
+const SAVED_KEY = 'form-lembur-saved-v1';
+let saveStatusTimer = 0;
+
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(SAVED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter(e => e && e.id && e.state) : [];
+  } catch { return []; }
+}
+function writeSaved(list) {
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); return true; } catch { return false; }
+}
+function fmtSavedAt(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return `${fmtDMY(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function savedPeriodLabel(p) {
+  const bulan = Number(p.bulan) || 0;
+  const tahun = Number(p.tahun) || new Date().getFullYear();
+  const nb = (bulan + 1) % 12;
+  const nt = bulan === 11 ? tahun + 1 : tahun;
+  return `16 ${BULAN[bulan]} ${tahun} s.d. 15 ${BULAN[nb]} ${nt}`;
+}
+function savedDefaultName() {
+  const nama = (state.identitas.nama || '').trim() || 'Tanpa Nama';
+  return `${nama} - ${savedPeriodLabel(state.periode)}`;
+}
+function showSaveStatus(msg, isErr) {
+  const el = $('#save-status');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.hidden = !msg;
+  el.classList.toggle('is-err', !!isErr);
+  clearTimeout(saveStatusTimer);
+  if (msg) saveStatusTimer = setTimeout(() => { el.hidden = true; }, 4000);
+}
+function renderSaved() {
+  const box = $('#saved-list');
+  if (!box) return;
+  const list = loadSaved();
+  if (!list.length) {
+    box.innerHTML = '<div class="saved-empty">Belum ada data tersimpan. Isi form lalu klik &ldquo;Simpan Data&rdquo;.</div>';
+    return;
+  }
+  box.innerHTML = list.map(e => {
+    const s = e.state || {};
+    const p = s.periode || {};
+    const dates = periodeDates(Number(p.bulan) || 0, Number(p.tahun) || new Date().getFullYear());
+    const hari = dates.filter(d => whenAnyFilled((s.rows || {})[isoKey(d)])).length;
+    const foto = Array.isArray(s.fotos) ? s.fotos.length : 0;
+    const oc = getOC(s.ocId);
+    const nama = String((s.identitas || {}).nama || '').trim() || 'Tanpa nama';
+    const meta = [oc ? oc.name : '-', savedPeriodLabel(p), `${hari} hari terisi`];
+    if (foto) meta.push(`${foto} foto`);
+    return `<div class="saved-item" data-saved-id="${esc(e.id)}">
+      <div class="saved-info">
+        <div class="saved-name">${esc(e.name || 'Tanpa nama')}</div>
+        <div class="saved-sub">${esc(nama)} &middot; ${esc(meta.join(' \u00b7 '))}</div>
+        <div class="saved-sub">Disimpan ${esc(fmtSavedAt(e.savedAt))}</div>
+      </div>
+      <div class="saved-item-actions">
+        <button type="button" class="btn-outline" data-saved-load="${esc(e.id)}">Muat</button>
+        <button type="button" class="btn-danger" data-saved-delete="${esc(e.id)}">Hapus</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function saveCurrentData() {
+  const name = ($('#in-save-name').value || '').trim() || savedDefaultName();
+  const entry = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    savedAt: new Date().toISOString(),
+    state: JSON.parse(JSON.stringify(state)),
+  };
+  const list = loadSaved();
+  list.unshift(entry);
+  if (!writeSaved(list)) {
+    showSaveStatus('Gagal menyimpan: penyimpanan browser penuh. Hapus data tersimpan atau foto lalu coba lagi.', true);
+    return;
+  }
+  $('#in-save-name').value = '';
+  renderSaved();
+  showSaveStatus(`Tersimpan: ${name}`);
+}
+function loadSavedData(id) {
+  const entry = loadSaved().find(e => e.id === id);
+  if (!entry) return;
+  if (!confirm(`Muat data "${entry.name}"? Isian form saat ini akan diganti.`)) return;
+  let next = null;
+  try { next = normalizeState(JSON.parse(JSON.stringify(entry.state))); } catch { next = null; }
+  if (!next || !getOC(next.ocId)) { showSaveStatus('Data tersimpan tidak bisa dimuat (rusak).', true); return; }
+  closeSigModal();
+  selectedKey = '';
+  parafHtml = '';
+  state = next;
+  save();
+  openForm();
+  renderSaved();
+  showSaveStatus(`Dimuat: ${entry.name}`);
+}
+function deleteSavedData(id) {
+  const list = loadSaved();
+  const entry = list.find(e => e.id === id);
+  if (!entry) return;
+  if (!confirm(`Hapus data tersimpan "${entry.name}"?`)) return;
+  if (!writeSaved(list.filter(e => e.id !== id))) { showSaveStatus('Gagal menghapus data tersimpan.', true); return; }
+  renderSaved();
+  showSaveStatus(`Terhapus: ${entry.name}`);
+}
+function resetForm() {
+  if (!confirm('Reset semua isian form? Identitas, rincian lembur, tanda tangan, dan foto akan dikosongkan. Data yang sudah disimpan tidak ikut terhapus.')) return;
+  closeSigModal();
+  const fresh = defaultState();
+  fresh.ocId = state.ocId;
+  fresh.periode = { ...state.periode };
+  selectedKey = '';
+  parafHtml = '';
+  state = fresh;
+  save();
+  openForm();
+  renderSaved();
+  showSaveStatus('Semua isian form sudah direset.');
+}
+
 function openForm() {
   const oc = getOC(state.ocId);
   if (!oc) { showScreen('oc'); return; }
@@ -547,6 +678,7 @@ function openForm() {
   bindTtdValues();
   renderEntry();
   renderFotos();
+  renderSaved();
   syncFileNameInput();
   updatePeriodeText();
   showScreen('form');
@@ -1030,6 +1162,15 @@ function init() {
     save();
     renderFotos();
   });
+
+  $('#saved-list').addEventListener('click', e => {
+    const loadBtn = e.target.closest('[data-saved-load]');
+    if (loadBtn) { loadSavedData(loadBtn.dataset.savedLoad); return; }
+    const delBtn = e.target.closest('[data-saved-delete]');
+    if (delBtn) deleteSavedData(delBtn.dataset.savedDelete);
+  });
+  $('#btn-save-data').addEventListener('click', saveCurrentData);
+  $('#btn-reset').addEventListener('click', resetForm);
 
   const onTtd = e => {
     const t = e.target;

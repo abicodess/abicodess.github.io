@@ -195,6 +195,27 @@
         </div>
       </section>
 
+      <!-- 5. Data tersimpan & reset -->
+      <section class="card" id="saved-card">
+        <div class="card-head">
+          <span class="step">5</span>
+          <div>
+            <h2>Data Tersimpan &amp; Reset</h2>
+            <p>Simpan isian form saat ini ke daftar &ldquo;Data tersimpan&rdquo; di browser ini, lalu muat lagi kapan saja (mis. untuk karyawan atau periode lain). Tombol Reset mengosongkan semua isian form (identitas, rincian lembur, tanda tangan, foto) &mdash; data yang sudah disimpan tidak ikut terhapus.</p>
+          </div>
+        </div>
+        <div class="saved-actions">
+          <label class="field saved-name-field" for="in-save-name">
+            <span>Nama data (opsional)</span>
+            <input id="in-save-name" type="text" autocomplete="off" placeholder="mis. Budi - Desember 2026">
+          </label>
+          <button id="btn-save-data" class="btn-primary" type="button">Simpan Data</button>
+          <button id="btn-reset" class="btn-danger" type="button">Reset Form</button>
+        </div>
+        <p class="saved-status" id="save-status" hidden></p>
+        <div id="saved-list" class="saved-list"></div>
+      </section>
+
       <div class="bottom-print">
         <div class="filename-field">
           <label class="field" for="in-filename">
