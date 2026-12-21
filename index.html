@@ -74,32 +74,89 @@
           <span class="step">2</span>
           <div>
             <h2>Rincian Lembur Harian</h2>
-            <p>Isi baris sesuai hari lembur. Jam Mulai &amp; Jam Selesai diketik manual (format HH:MM). Keterangan Kegiatan Kerja: pilih kategori Troubleshoot (nomor tiket), Gamas (Daerah/nomor tiket/outage), atau Instalasi (ORD/Akun/nama pelanggan) &mdash; tercetak Kategori#isian; atau Manual (diketik bebas). Paraf Karyawan ditandatangani digital sekali (di baris pertama yang ditandatangani) dan otomatis sama untuk baris-baris di bawahnya; Paraf User diketik manual. Kolom yang tidak diisi akan tercetak kosong. Tanggal terisi otomatis sesuai periode.</p>
+            <p>Pilih tanggal lembur, lalu isi jadwal kerja, jam, lokasi, keterangan, dan paraf hari itu &mdash; datanya otomatis masuk ke tabel FORM TUNJANGAN KERJA dan SPL saat dicetak. Tanggal yang sudah terisi ditandai &bull; terisi. Pilih jadwal kerja (Pagi/Sore/Malam) agar jam mulai terisi otomatis; jam selesai diketik manual. Keterangan Kegiatan Kerja: pilih kategori Troubleshoot (nomor tiket), Gamas (Daerah/nomor tiket/outage), atau Instalasi (ORD/Akun/nama pelanggan) &mdash; tercetak Kategori#isian; atau Manual (diketik bebas). Paraf Karyawan ditandatangani digital sekali dan otomatis sama untuk baris-baris di bawahnya; Paraf User diketik manual.</p>
           </div>
         </div>
-        <div class="table-scroll">
-          <table class="input-table">
-            <colgroup>
-              <col class="col-no"><col class="col-tgl"><col class="col-lok">
-              <col class="col-mulai"><col class="col-selesai"><col class="col-pk"><col class="col-pu"><col class="col-ket">
-            </colgroup>
-            <thead>
-              <tr>
-                <th rowspan="2">No</th>
-                <th rowspan="2">Tanggal</th>
-                <th rowspan="2">Lokasi</th>
-                <th colspan="2">Jam Lembur</th>
-                <th rowspan="2">Paraf Karyawan</th>
-                <th rowspan="2">Paraf User</th>
-                <th rowspan="2">Keterangan Kegiatan Kerja</th>
-              </tr>
-              <tr>
-                <th>Mulai</th>
-                <th>Selesai</th>
-              </tr>
-            </thead>
-            <tbody id="rows-body"></tbody>
-          </table>
+        <div class="entry-form" id="entry-form">
+          <label class="field" for="in-tanggal">
+            <span>Tanggal</span>
+            <div class="date-select-wrap">
+              <svg class="date-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+              <select id="in-tanggal" aria-label="Tanggal lembur"></select>
+              <svg class="date-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </label>
+
+          <div class="field">
+            <span>Jadwal kerja</span>
+            <div class="shift-group" id="shift-group" role="group" aria-label="Jadwal kerja">
+              <button type="button" class="shift-btn" data-shift="Pagi" aria-pressed="false">Pagi</button>
+              <button type="button" class="shift-btn" data-shift="Sore" aria-pressed="false">Sore</button>
+              <button type="button" class="shift-btn" data-shift="Malam" aria-pressed="false">Malam</button>
+            </div>
+          </div>
+
+          <div class="entry-times">
+            <label class="field" for="in-mulai">
+              <span>Jam mulai</span>
+              <div class="time-auto-wrap">
+                <input type="text" class="time-inp" id="in-mulai" data-entry-field="mulai" placeholder="HH:MM" maxlength="5" autocomplete="off">
+                <span class="auto-badge" id="mulai-badge" hidden>otomatis</span>
+              </div>
+            </label>
+            <label class="field" for="in-selesai">
+              <span>Jam selesai</span>
+              <input type="text" class="time-inp" id="in-selesai" data-entry-field="selesai" placeholder="mis. 19.30" maxlength="5" autocomplete="off">
+            </label>
+          </div>
+          <p class="entry-hint" id="mulai-hint"></p>
+
+          <label class="field" for="in-lokasi-harian">
+            <span>Lokasi</span>
+            <input type="text" id="in-lokasi-harian" data-entry-field="lokasi" list="lokasi-options" placeholder="mis. Sunter" autocomplete="off">
+          </label>
+
+          <div class="field">
+            <span>Keterangan kegiatan kerja</span>
+            <div class="ket-wrap entry-ket" id="entry-ket">
+              <select data-ket-kategori aria-label="Kategori keterangan">
+                <option value="">-</option>
+                <option>Troubleshoot</option>
+                <option>Gamas</option>
+                <option>Instalasi</option>
+                <option>Manual</option>
+              </select>
+              <span class="ket-prefix" hidden></span>
+              <input type="text" id="in-keterangan" data-entry-field="keterangan" autocomplete="off" placeholder="pilih kategori / ketik manual">
+            </div>
+          </div>
+
+          <div class="entry-two">
+            <div class="field">
+              <span>Paraf Karyawan</span>
+              <div class="entry-paraf" id="entry-paraf"></div>
+            </div>
+            <label class="field" for="in-paraf-user">
+              <span>Paraf User</span>
+              <input type="text" id="in-paraf-user" data-entry-field="parafUser" placeholder="diketik manual" autocomplete="off">
+            </label>
+          </div>
+
+          <div class="entry-foto" id="foto-section">
+            <div>
+              <h3>Foto lembur</h3>
+              <p>Tambahkan foto kegiatan lembur dari galeri. Foto dicetak sebagai lampiran di halaman paling akhir, sesudah SPL.</p>
+            </div>
+            <div class="foto-actions">
+              <input id="in-foto" type="file" accept="image/*" multiple hidden>
+              <button id="btn-foto" class="btn-outline btn-foto" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                Pilih Foto dari Galeri
+              </button>
+              <span id="foto-count" class="foto-count"></span>
+            </div>
+            <div id="foto-list" class="foto-list"></div>
+          </div>
         </div>
       </section>
 
@@ -121,7 +178,7 @@
           <span class="step">4</span>
           <div>
             <h2>Tanda Tangan</h2>
-            <p>Tanggal di bagian bawah halaman 1. Nama &amp; tanda tangan &ldquo;Karyawan yang membuat absensi&rdquo; otomatis mengikuti Data Karyawan &amp; Paraf Karyawan di tabel Rincian Lembur; tanda tangan &ldquo;Mengetahui atasan&rdquo; dikosongkan untuk ditandatangani manual.</p>
+            <p>Tanggal di bagian bawah halaman 1. Nama &amp; tanda tangan &ldquo;Karyawan yang membuat absensi&rdquo; otomatis mengikuti Data Karyawan &amp; Paraf Karyawan di Rincian Lembur; tanda tangan &ldquo;Mengetahui atasan&rdquo; dikosongkan untuk ditandatangani manual.</p>
           </div>
         </div>
         <div class="grid-2">
@@ -136,26 +193,6 @@
             <label class="field"><span>Tanggal</span><input data-ttd="atasanTanggal" type="date"></label>
           </div>
         </div>
-      </section>
-
-      <!-- 5. Foto Lembur -->
-      <section class="card">
-        <div class="card-head">
-          <span class="step">5</span>
-          <div>
-            <h2>Foto Lembur</h2>
-            <p>Tambahkan foto kegiatan lembur dari galeri. Foto dicetak sebagai lampiran di halaman paling akhir, sesudah SPL.</p>
-          </div>
-        </div>
-        <div class="foto-actions">
-          <input id="in-foto" type="file" accept="image/*" multiple hidden>
-          <button id="btn-foto" class="btn-outline btn-foto" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-            Pilih Foto dari Galeri
-          </button>
-          <span id="foto-count" class="foto-count"></span>
-        </div>
-        <div id="foto-list" class="foto-list"></div>
       </section>
 
       <div class="bottom-print">

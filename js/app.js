@@ -29,9 +29,23 @@ function warmLogos() {
   });
 }
 const LOKASI_OPTIONS = ['Branch Jakarta Ciracas'];
-const ROW_META_KEYS = new Set(['ttd', 'ttdKaryawan', 'kategori']);
+const ROW_META_KEYS = new Set(['ttd', 'ttdKaryawan', 'kategori', 'shift']);
+
+/* Jadwal kerja per entri: jam mulai terisi otomatis sesuai shift, jam selesai tetap manual. */
+const SHIFTS = [
+  { nama: 'Pagi', autoMulai: '18:00' },
+  { nama: 'Sore', autoMulai: '00:30' },
+  { nama: 'Malam', autoMulai: '08:30' },
+];
+const LEGACY_SHIFT_NAMES = { Siang: 'Sore' };
+
+function shiftAuto(nama) {
+  const s = SHIFTS.find(x => x.nama === nama);
+  return s ? s.autoMulai : '';
+}
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const STORAGE_KEY = 'form-lembur-state-v1';
 
@@ -40,11 +54,6 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const pad2 = n => String(n).padStart(2, '0');
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]);
-
-/* Jam lembur diketik manual lewat keyboard (format HH:MM). */
-function timeInputHtml(field, value, aria) {
-  return `<input type="text" class="time-inp" data-field="${field}" value="${esc(value)}" placeholder="HH:MM" maxlength="5" autocomplete="off" aria-label="${esc(aria)}">`;
-}
 
 /* Keterangan Kegiatan Kerja: dropdown kategori Troubleshoot / Gamas / Instalasi (tercetak "Kategori#<nomor tiket>") atau Manual (bebas). */
 const KET_KATEGORI = ['Troubleshoot', 'Gamas', 'Instalasi', 'Manual'];
@@ -83,9 +92,9 @@ function ketPlaceholder(kat) {
   return KET_HINT[kat] || 'pilih kategori / ketik manual';
 }
 
-function syncKetCell(tr, kat) {
-  const prefix = tr.querySelector('.ket-prefix');
-  const inp = tr.querySelector('input[data-field="keterangan"]');
+function syncKetCell(root, kat) {
+  const prefix = root.querySelector('.ket-prefix');
+  const inp = root.querySelector('[data-entry-field="keterangan"]');
   const pre = kat && kat !== 'Manual' ? kat + '#' : '';
   prefix.textContent = pre;
   prefix.hidden = !pre;
@@ -189,6 +198,10 @@ function loadState() {
         const row = { ...v };
         delete row.ttd;
         delete row.ttdUser;
+        const rawShift = row.shift || row.jadwal || '';
+        const sh = LEGACY_SHIFT_NAMES[rawShift] || rawShift;
+        if (SHIFTS.some(x => x.nama === sh)) row.shift = sh;
+        else delete row.shift;
         delete row.jadwal;
         delete row.mulaiManual;
         const kp = ketParts(row);
@@ -292,40 +305,81 @@ function whenAnyFilled(row) {
   return Object.entries(row || {}).some(([k, v]) => !ROW_META_KEYS.has(k) && String(v ?? '').trim() !== '');
 }
 
-function syncRowHighlight() {
-  $$('#rows-body tr').forEach(tr => {
-    tr.classList.toggle('row-filled', whenAnyFilled(state.rows[tr.dataset.key]));
+let selectedKey = '';
+
+function entryDates() {
+  return periodeDates(state.periode.bulan, state.periode.tahun);
+}
+
+function entryDateLabel(d) {
+  return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN_SINGKAT[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function defaultSelectedKey() {
+  const dates = entryDates();
+  const today = isoKey(new Date());
+  if (dates.some(d => isoKey(d) === today)) return today;
+  return isoKey(dates[0]);
+}
+
+function ensureSelectedKey() {
+  if (!entryDates().some(d => isoKey(d) === selectedKey)) selectedKey = defaultSelectedKey();
+}
+
+function syncMulaiState(row) {
+  const shift = SHIFTS.some(s => s.nama === row.shift) ? row.shift : '';
+  const auto = shift ? shiftAuto(shift) : '';
+  const isAuto = !!auto && String(row.mulai || '') === auto;
+  $('#mulai-badge').hidden = !isAuto;
+  $('.time-auto-wrap').classList.toggle('is-auto', isAuto);
+  const hint = $('#mulai-hint');
+  hint.textContent = shift
+    ? `Jam mulai otomatis ${auto} untuk shift ${shift}. Tetap tercatat di tanggal shift.`
+    : 'Pilih jadwal kerja agar jam mulai terisi otomatis, atau ketik manual.';
+}
+
+function syncDateOptionMarks() {
+  const sel = $('#in-tanggal');
+  if (!sel) return;
+  const dates = entryDates();
+  [...sel.options].forEach((opt, i) => {
+    const d = dates[i];
+    if (!d) return;
+    opt.textContent = entryDateLabel(d) + (whenAnyFilled(state.rows[isoKey(d)]) ? ' \u2022 terisi' : '');
   });
 }
 
-function renderRows() {
-  const dates = periodeDates(state.periode.bulan, state.periode.tahun);
-  const anchor = parafAnchor();
-  $('#rows-body').innerHTML = dates.map((d, i) => {
+function renderEntry() {
+  ensureSelectedKey();
+  const dates = entryDates();
+  const sel = $('#in-tanggal');
+  sel.innerHTML = dates.map(d => {
     const key = isoKey(d);
-    const r = state.rows[key] || {};
-    const tgl = fmtDMY(d);
-    const kp = ketParts(r);
-    const ketPre = kp.kat && kp.kat !== 'Manual' ? kp.kat + '#' : '';
-    return `<tr data-key="${key}">
-      <td class="c">${i + 1}</td>
-      <td class="c"><div class="tgl">${tgl}</div><div class="hari">${HARI[d.getDay()]}</div></td>
-      <td><input type="text" data-field="lokasi" list="lokasi-options" value="${esc(r.lokasi)}" autocomplete="off" aria-label="Lokasi ${tgl}"></td>
-      <td>${timeInputHtml('mulai', r.mulai, `Jam mulai ${tgl}`)}</td>
-      <td>${timeInputHtml('selesai', r.selesai, `Jam selesai ${tgl}`)}</td>
-      <td class="sig-cell">${sigCellHtml(key, anchor)}</td>
-      <td><input type="text" data-field="parafUser" value="${esc(r.parafUser)}" autocomplete="off" aria-label="Paraf user ${tgl}"></td>
-      <td class="ket-cell"><div class="ket-wrap">
-        <select data-ket-kategori aria-label="Kategori keterangan ${tgl}">
-          <option value=""${kp.kat === '' ? ' selected' : ''}>-</option>
-          ${KET_KATEGORI.map(k => `<option${kp.kat === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}
-        </select>
-        <span class="ket-prefix"${ketPre ? '' : ' hidden'}>${esc(ketPre)}</span>
-        <input type="text" data-field="keterangan" value="${esc(kp.ticket)}" placeholder="${esc(ketPlaceholder(kp.kat))}" autocomplete="off" aria-label="Keterangan ${tgl}">
-      </div></td>
-    </tr>`;
+    const filled = whenAnyFilled(state.rows[key]);
+    return `<option value="${key}">${esc(entryDateLabel(d))}${filled ? ' \u2022 terisi' : ''}</option>`;
   }).join('');
-  syncRowHighlight();
+  sel.value = selectedKey;
+
+  const row = state.rows[selectedKey] || {};
+  const shift = SHIFTS.some(s => s.nama === row.shift) ? row.shift : '';
+  $$('#shift-group .shift-btn').forEach(btn => {
+    const on = btn.dataset.shift === shift;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+
+  $('#in-mulai').value = row.mulai || '';
+  syncMulaiState(row);
+  $('#in-selesai').value = row.selesai || '';
+  $('#in-lokasi-harian').value = row.lokasi || '';
+  $('#in-paraf-user').value = row.parafUser || '';
+
+  const kp = ketParts(row);
+  $('#entry-ket select[data-ket-kategori]').value = kp.kat;
+  syncKetCell($('#entry-ket'), kp.kat);
+  $('#in-keterangan').value = kp.ticket;
+
+  $('#entry-paraf').innerHTML = sigCellHtml(selectedKey, parafAnchor());
 }
 
 function updatePeriodeText() {
@@ -468,7 +522,7 @@ function openForm() {
 
   renderSplList();
   bindTtdValues();
-  renderRows();
+  renderEntry();
   renderFotos();
   syncFileNameInput();
   updatePeriodeText();
@@ -739,7 +793,7 @@ function saveSignature() {
   delete row[SIG_TEXT_FALLBACK[sig.field]];
   save();
   closeSigModal();
-  renderRows();
+  renderEntry();
   renderSplList();
 }
 
@@ -747,7 +801,7 @@ function deleteSignature() {
   clearParafRows(null);
   if (sig.key && sig.field) save();
   closeSigModal();
-  renderRows();
+  renderEntry();
   renderSplList();
 }
 
@@ -849,30 +903,35 @@ function init() {
 
   $('#in-bulan').addEventListener('change', e => {
     state.periode.bulan = Number(e.target.value);
-    save(); renderRows(); updatePeriodeText(); renderSplList();
+    selectedKey = '';
+    save(); renderEntry(); updatePeriodeText(); renderSplList();
     if (!state.fileName) syncFileNameInput();
   });
   $('#in-tahun').addEventListener('change', e => {
     state.periode.tahun = Number(e.target.value);
-    save(); renderRows(); updatePeriodeText(); renderSplList();
+    selectedKey = '';
+    save(); renderEntry(); updatePeriodeText(); renderSplList();
     if (!state.fileName) syncFileNameInput();
   });
 
-  const onRowField = e => {
-    const inp = e.target.closest('input[data-field]');
+  $('#in-tanggal').addEventListener('change', e => {
+    selectedKey = e.target.value;
+    renderEntry();
+  });
+
+  const onEntryField = e => {
+    const inp = e.target.closest('[data-entry-field]');
     if (!inp || !inp.isConnected) return;
-    const tr = inp.closest('tr');
-    const key = tr.dataset.key;
-    const row = state.rows[key] || (state.rows[key] = {});
-    const field = inp.dataset.field;
+    ensureSelectedKey();
+    const row = state.rows[selectedKey] || (state.rows[selectedKey] = {});
+    const field = inp.dataset.entryField;
     if (field === 'keterangan') {
       let kat = ketKategori(row.kategori);
       if (!kat && e.type === 'input' && inp.value.trim()) {
         kat = 'Manual';
         row.kategori = kat;
-        const sel = tr.querySelector('select[data-ket-kategori]');
-        if (sel) sel.value = kat;
-        syncKetCell(tr, kat);
+        $('#entry-ket select[data-ket-kategori]').value = kat;
+        syncKetCell($('#entry-ket'), kat);
       }
       if (kat && kat !== 'Manual') {
         const pre = kat + '#';
@@ -882,30 +941,42 @@ function init() {
     } else {
       row[field] = inp.value;
     }
-    tr.classList.toggle('row-filled', whenAnyFilled(row));
+    if (field === 'mulai') syncMulaiState(row);
     save();
+    syncDateOptionMarks();
     renderSplList();
   };
-  $('#rows-body').addEventListener('input', onRowField);
-  $('#rows-body').addEventListener('change', onRowField);
+  $('#entry-form').addEventListener('input', onEntryField);
+  $('#entry-form').addEventListener('change', onEntryField);
 
-  $('#rows-body').addEventListener('change', e => {
+  $('#entry-form').addEventListener('change', e => {
     const sel = e.target.closest('select[data-ket-kategori]');
     if (!sel) return;
-    const tr = sel.closest('tr');
-    const key = tr.dataset.key;
-    const row = state.rows[key] || (state.rows[key] = {});
+    ensureSelectedKey();
+    const row = state.rows[selectedKey] || (state.rows[selectedKey] = {});
     const { ticket } = ketParts(row);
     const kat = ketKategori(sel.value);
     row.kategori = kat;
     row.keterangan = ketValue(kat, ticket);
-    tr.classList.toggle('row-filled', whenAnyFilled(row));
     save();
-    renderRows();
+    renderEntry();
     renderSplList();
   });
 
-  $('#rows-body').addEventListener('click', e => {
+  $('#entry-form').addEventListener('click', e => {
+    const shiftBtn = e.target.closest('.shift-btn');
+    if (shiftBtn) {
+      ensureSelectedKey();
+      const row = state.rows[selectedKey] || (state.rows[selectedKey] = {});
+      const nama = shiftBtn.dataset.shift;
+      row.shift = nama;
+      row.mulai = shiftAuto(nama);
+      save();
+      syncDateOptionMarks();
+      renderSplList();
+      renderEntry();
+      return;
+    }
     const btn = e.target.closest('.sig-btn');
     if (btn) openSigModal(btn.dataset.sigRow, btn.dataset.sigField);
   });
