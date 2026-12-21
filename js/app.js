@@ -146,6 +146,7 @@ function defaultState() {
     rows: {},
     ttd: { pembuatNama: '', pembuatTanggal: '', atasanNama: '', atasanTanggal: '' },
     fotos: [],
+    fileName: '',
   };
 }
 
@@ -399,6 +400,27 @@ function renderFotoSheets() {
   return pages.join('');
 }
 
+/* Nama file PDF: bisa diganti user sebelum cetak; default otomatis dari nama & periode. */
+function defaultFileName() {
+  const nama = (state.identitas.nama || '').trim() || 'Karyawan';
+  const { bulan, tahun } = state.periode;
+  const nextBulan = (bulan + 1) % 12;
+  const nextTahun = bulan === 11 ? tahun + 1 : tahun;
+  return `Form Lembur - ${nama} - 16 ${BULAN[bulan]} ${tahun} s.d. 15 ${BULAN[nextBulan]} ${nextTahun}`;
+}
+
+function printFileName() {
+  const raw = String(state.fileName || '').trim() || defaultFileName();
+  return raw.replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Form Lembur';
+}
+
+function syncFileNameInput() {
+  const inp = $('#in-filename');
+  if (!inp) return;
+  inp.placeholder = defaultFileName();
+  inp.value = state.fileName || defaultFileName();
+}
+
 function openForm() {
   const oc = getOC(state.ocId);
   if (!oc) { showScreen('oc'); return; }
@@ -422,6 +444,7 @@ function openForm() {
   bindTtdValues();
   renderRows();
   renderFotos();
+  syncFileNameInput();
   updatePeriodeText();
   showScreen('form');
   window.scrollTo(0, 0);
@@ -585,6 +608,13 @@ async function doPrint() {
   if (!getOC(state.ocId)) return;
   renderPrint();
   await waitPrintImages();
+  const prevTitle = document.title;
+  document.title = printFileName();
+  const restore = () => {
+    document.title = prevTitle;
+    window.removeEventListener('afterprint', restore);
+  };
+  window.addEventListener('afterprint', restore);
   window.print();
 }
 
@@ -781,16 +811,25 @@ function init() {
       state.identitas[key] = e.target.value;
       save();
       renderSplList();
+      if (key === 'nama' && !state.fileName) syncFileNameInput();
     });
+  });
+
+  $('#in-filename').addEventListener('input', e => {
+    const v = e.target.value;
+    state.fileName = v.trim() === defaultFileName().trim() ? '' : v;
+    save();
   });
 
   $('#in-bulan').addEventListener('change', e => {
     state.periode.bulan = Number(e.target.value);
     save(); renderRows(); updatePeriodeText(); renderSplList();
+    if (!state.fileName) syncFileNameInput();
   });
   $('#in-tahun').addEventListener('change', e => {
     state.periode.tahun = Number(e.target.value);
     save(); renderRows(); updatePeriodeText(); renderSplList();
+    if (!state.fileName) syncFileNameInput();
   });
 
   const onRowField = e => {

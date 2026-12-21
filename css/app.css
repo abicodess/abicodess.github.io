@@ -293,7 +293,8 @@ button { font: inherit; cursor: pointer; }
 .ttd-col h3 { margin: 0 0 2px; font-size: 13.5px; }
 .ttd-auto { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 
-.bottom-print { display: flex; justify-content: flex-end; padding-top: 4px; }
+.bottom-print { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 4px; }
+.filename-field { flex: 1 1 320px; max-width: 620px; }
 
 /* ================= Foto lembur ================= */
 .foto-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
