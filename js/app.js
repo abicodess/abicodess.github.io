@@ -419,6 +419,7 @@ function syncFileNameInput() {
   if (!inp) return;
   inp.placeholder = defaultFileName();
   inp.value = state.fileName || defaultFileName();
+  document.title = printFileName();
 }
 
 function openForm() {
@@ -608,13 +609,7 @@ async function doPrint() {
   if (!getOC(state.ocId)) return;
   renderPrint();
   await waitPrintImages();
-  const prevTitle = document.title;
   document.title = printFileName();
-  const restore = () => {
-    document.title = prevTitle;
-    window.removeEventListener('afterprint', restore);
-  };
-  window.addEventListener('afterprint', restore);
   window.print();
 }
 
@@ -801,6 +796,7 @@ function init() {
 
   $('#btn-back').addEventListener('click', () => {
     showScreen('oc');
+    document.title = 'Form Lembur Online';
     window.scrollTo(0, 0);
   });
 
@@ -819,6 +815,7 @@ function init() {
     const v = e.target.value;
     state.fileName = v.trim() === defaultFileName().trim() ? '' : v;
     save();
+    document.title = printFileName();
   });
 
   $('#in-bulan').addEventListener('change', e => {
