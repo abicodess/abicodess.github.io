@@ -92,27 +92,39 @@ function syncKetCell(tr, kat) {
   inp.placeholder = ketPlaceholder(kat);
 }
 
-/* Tanda tangan digital per sel paraf (tiap baris & kolom punya tanda tangan sendiri). */
+/* Tanda tangan digital Paraf Karyawan: satu tanda tangan di baris pertama yang ditandatangani, otomatis dipakai baris itu dan semua baris di bawahnya. */
 const SIG_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 const SIG_TEXT_FALLBACK = { ttdKaryawan: 'parafKaryawan' };
 const isSig = v => typeof v === 'string' && v.startsWith('data:image/');
 
-function sigCellHtml(r, key, field, label) {
-  const tgl = fmtDMYFromISO(key);
-  const v = r ? r[field] : '';
-  if (isSig(v)) {
-    return `<button type="button" class="sig-btn sig-signed" data-sig-row="${key}" data-sig-field="${field}" title="Ubah ${esc(label)} ${esc(tgl)}"><img src="${v}" alt="${esc(label)} ${esc(tgl)}"></button>`;
+function parafAnchor() {
+  for (const d of periodeDates(state.periode.bulan, state.periode.tahun)) {
+    const key = isoKey(d);
+    const r = state.rows[key];
+    if (!r) continue;
+    if (isSig(r.ttdKaryawan)) return { key, sig: r.ttdKaryawan, text: '' };
+    const legacy = String(r.parafKaryawan || '').trim();
+    if (legacy) return { key, sig: '', text: legacy };
   }
-  const legacy = String((r && r[SIG_TEXT_FALLBACK[field]]) || '').trim();
-  if (legacy) {
-    return `<button type="button" class="sig-btn sig-signed" data-sig-row="${key}" data-sig-field="${field}" title="Ubah ${esc(label)} ${esc(tgl)}"><span class="sig-text">${esc(legacy)}</span></button>`;
-  }
-  return `<button type="button" class="sig-btn" data-sig-row="${key}" data-sig-field="${field}" aria-label="Tanda tangan ${esc(label)} ${esc(tgl)}">${SIG_ICON}Tanda tangan</button>`;
+  return null;
 }
 
-function sigPrintHtml(r, field) {
-  if (isSig(r[field])) return `<img class="sig-img" src="${r[field]}" alt="">`;
-  return esc(r[SIG_TEXT_FALLBACK[field]]);
+function sigCellHtml(key, anchor) {
+  const tgl = fmtDMYFromISO(key);
+  if (anchor && key >= anchor.key) {
+    const title = `Ubah Paraf Karyawan ${esc(fmtDMYFromISO(anchor.key))}`;
+    const img = anchor.sig
+      ? `<img src="${anchor.sig}" alt="Paraf Karyawan ${esc(fmtDMYFromISO(anchor.key))}">`
+      : `<span class="sig-text">${esc(anchor.text)}</span>`;
+    return `<button type="button" class="sig-btn sig-signed" data-sig-row="${anchor.key}" data-sig-field="ttdKaryawan" title="${title}">${img}</button>`;
+  }
+  return `<button type="button" class="sig-btn" data-sig-row="${key}" data-sig-field="ttdKaryawan" aria-label="Tanda tangan Paraf karyawan ${esc(tgl)}">${SIG_ICON}Tanda tangan</button>`;
+}
+
+function parafPrintHtml(key, anchor) {
+  if (!anchor || key < anchor.key) return '';
+  if (anchor.sig) return `<img class="sig-img" src="${anchor.sig}" alt="">`;
+  return esc(anchor.text);
 }
 
 /* ===================== State & penyimpanan ===================== */
@@ -185,6 +197,8 @@ function loadState() {
         rows[k] = row;
       }
     }
+    const signed = Object.keys(rows).filter(k => isSig(rows[k].ttdKaryawan) || String(rows[k].parafKaryawan || '').trim()).sort();
+    for (const k of signed.slice(1)) { delete rows[k].ttdKaryawan; delete rows[k].parafKaryawan; }
     return {
       ...d,
       ...s,
@@ -286,6 +300,7 @@ function syncRowHighlight() {
 
 function renderRows() {
   const dates = periodeDates(state.periode.bulan, state.periode.tahun);
+  const anchor = parafAnchor();
   $('#rows-body').innerHTML = dates.map((d, i) => {
     const key = isoKey(d);
     const r = state.rows[key] || {};
@@ -298,7 +313,7 @@ function renderRows() {
       <td><input type="text" data-field="lokasi" list="lokasi-options" value="${esc(r.lokasi)}" autocomplete="off" aria-label="Lokasi ${tgl}"></td>
       <td>${timeInputHtml('mulai', r.mulai, `Jam mulai ${tgl}`)}</td>
       <td>${timeInputHtml('selesai', r.selesai, `Jam selesai ${tgl}`)}</td>
-      <td class="sig-cell">${sigCellHtml(r, key, 'ttdKaryawan', 'Paraf karyawan')}</td>
+      <td class="sig-cell">${sigCellHtml(key, anchor)}</td>
       <td><input type="text" data-field="parafUser" value="${esc(r.parafUser)}" autocomplete="off" aria-label="Paraf user ${tgl}"></td>
       <td class="ket-cell"><div class="ket-wrap">
         <select data-ket-kategori aria-label="Kategori keterangan ${tgl}">
@@ -473,14 +488,11 @@ function tanggalTtd(iso) {
 
 /* Tanda tangan "Karyawan yang membuat absensi" mengikuti Paraf Karyawan di tabel. */
 function bottomPembuatSigHtml() {
-  for (const d of periodeDates(state.periode.bulan, state.periode.tahun)) {
-    const r = state.rows[isoKey(d)];
-    if (!r) continue;
-    if (isSig(r.ttdKaryawan)) return `<img class="sig-img ttd-bottom-img" src="${r.ttdKaryawan}" alt="">`;
-    const legacy = String(r.parafKaryawan || '').trim();
-    if (legacy) return `<span class="sig-text">${esc(legacy)}</span>`;
-  }
-  return '';
+  const anchor = parafAnchor();
+  if (!anchor) return '';
+  return anchor.sig
+    ? `<img class="sig-img ttd-bottom-img" src="${anchor.sig}" alt="">`
+    : `<span class="sig-text">${esc(anchor.text)}</span>`;
 }
 
 function renderPrint() {
@@ -498,15 +510,17 @@ function renderPrint() {
     ? `<img class="${cls}" src="${esc(logoSrc(oc.logo))}" alt="">`
     : `<span class="${cls} oc-text-logo">${esc(oc.name)}</span>`;
 
+  const anchor = parafAnchor();
   const rowHtml = dates.map((d, i) => {
-    const r = state.rows[isoKey(d)] || {};
+    const key = isoKey(d);
+    const r = state.rows[key] || {};
     return `<tr>
       <td class="tc">${i + 1}</td>
       <td class="tc">${fmtDMY(d)}</td>
       <td>${esc(r.lokasi)}</td>
       <td class="tc">${esc(r.mulai)}</td>
       <td class="tc">${esc(r.selesai)}</td>
-      <td class="tc">${sigPrintHtml(r, 'ttdKaryawan')}</td>
+      <td class="tc">${parafPrintHtml(key, anchor)}</td>
       <td class="tc">${esc(r.parafUser)}</td>
       <td>${esc(r.keterangan)}</td>
     </tr>`;
@@ -679,7 +693,7 @@ function openSigModal(key, field) {
   sig.key = key;
   sig.field = field;
   const r = state.rows[key] || {};
-  $('#sig-sub').textContent = `${sigLabel(field)} — ${fmtDMYFromISO(key)}. Tanda tangan ini hanya dipakai di sel ini.`;
+  $('#sig-sub').textContent = `${sigLabel(field)} — ${fmtDMYFromISO(key)}. Tanda tangan ini otomatis dipakai untuk baris ini dan semua baris di bawahnya.`;
   $('#sig-delete').hidden = !isSig(r[field]) && !String(r[SIG_TEXT_FALLBACK[field]] || '').trim();
   $('#sig-modal').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -709,8 +723,17 @@ function exportSignature() {
   return out.toDataURL('image/png');
 }
 
+function clearParafRows(exceptKey) {
+  for (const [k, r] of Object.entries(state.rows)) {
+    if (k === exceptKey || !r) continue;
+    delete r.ttdKaryawan;
+    delete r.parafKaryawan;
+  }
+}
+
 function saveSignature() {
   if (!sig.hasInk || !sig.key || !sig.field) return;
+  clearParafRows(sig.key);
   const row = state.rows[sig.key] || (state.rows[sig.key] = {});
   row[sig.field] = exportSignature();
   delete row[SIG_TEXT_FALLBACK[sig.field]];
@@ -721,12 +744,8 @@ function saveSignature() {
 }
 
 function deleteSignature() {
-  const row = sig.key ? state.rows[sig.key] : null;
-  if (row && sig.field) {
-    delete row[sig.field];
-    delete row[SIG_TEXT_FALLBACK[sig.field]];
-    save();
-  }
+  clearParafRows(null);
+  if (sig.key && sig.field) save();
   closeSigModal();
   renderRows();
   renderSplList();
