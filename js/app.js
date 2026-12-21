@@ -516,7 +516,7 @@ function renderPrint() {
       <div class="ttd-block">
         <div class="ttd-role">Karyawan yang membuat absensi,</div>
         <div class="ttd-space">${bottomPembuatSigHtml()}</div>
-        <div class="ttd-name">${parenName(ttd.pembuatNama)}</div>
+        <div class="ttd-name">${parenName(id.nama)}</div>
         <div class="ttd-date">Tanggal : ${tanggalTtd(ttd.pembuatTanggal)}</div>
       </div>
       <div class="ttd-block">
