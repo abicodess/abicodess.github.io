@@ -575,6 +575,18 @@ function askConfirm(title, msg, okLabel, danger, onOk) {
   const okBtn = $('#confirm-ok');
   okBtn.textContent = okLabel;
   okBtn.className = danger ? 'btn-danger' : 'btn-primary';
+  $('#confirm-cancel').hidden = false;
+  $('#confirm-modal').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function askNotice(title, msg) {
+  confirmCb = null;
+  $('#confirm-title').textContent = title;
+  $('#confirm-msg').textContent = msg;
+  const okBtn = $('#confirm-ok');
+  okBtn.textContent = 'Mengerti';
+  okBtn.className = 'btn-primary';
+  $('#confirm-cancel').hidden = true;
   $('#confirm-modal').hidden = false;
   document.body.style.overflow = 'hidden';
 }
@@ -1174,7 +1186,7 @@ function init() {
     if (!save()) {
       state.fotos.length = before;
       save();
-      alert('Penyimpanan browser penuh. Hapus beberapa foto lalu coba lagi.');
+      askNotice('Penyimpanan browser penuh', 'Penyimpanan browser penuh. Hapus beberapa foto lalu coba lagi.');
     }
     renderFotos();
   });
