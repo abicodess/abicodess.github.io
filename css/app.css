@@ -21,6 +21,7 @@ body {
 }
 button { font: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
+@media screen { #print-root { display: none; } }
 
 /* ================= Pilih OC ================= */
 .screen-oc {
