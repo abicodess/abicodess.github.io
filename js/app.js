@@ -101,7 +101,7 @@ function syncKetCell(root, kat) {
   inp.placeholder = ketPlaceholder(kat);
 }
 
-/* Tanda tangan digital Paraf Karyawan: satu tanda tangan di baris pertama yang ditandatangani, otomatis dipakai baris itu dan semua baris di bawahnya. */
+/* Tanda tangan digital Paraf Karyawan: satu tanda tangan di baris terisi pertama yang ditandatangani, otomatis dipakai baris itu dan baris-baris terisi di bawahnya (baris kosong tidak diberi paraf). */
 const SIG_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 const SIG_TEXT_FALLBACK = { ttdKaryawan: 'parafKaryawan' };
 const isSig = v => typeof v === 'string' && v.startsWith('data:image/');
@@ -118,8 +118,20 @@ function parafAnchor() {
   return null;
 }
 
+function parafUsed(anchor) {
+  if (!anchor) return false;
+  return periodeDates(state.periode.bulan, state.periode.tahun)
+    .some(d => { const k = isoKey(d); return k >= anchor.key && whenAnyFilled(state.rows[k]); });
+}
+
 function sigCellHtml(key, anchor) {
   const tgl = fmtDMYFromISO(key);
+  if (!whenAnyFilled(state.rows[key])) {
+    const hint = anchor && key >= anchor.key
+      ? `Paraf karyawan otomatis terisi setelah data lembur hari ini diisi (ikut tanda tangan ${esc(fmtDMYFromISO(anchor.key))}).`
+      : 'Isi data lembur hari ini dulu, paraf karyawan baru bisa ditandatangani.';
+    return `<div class="sig-hint">${hint}</div>`;
+  }
   if (anchor && key >= anchor.key) {
     const title = `Ubah Paraf Karyawan ${esc(fmtDMYFromISO(anchor.key))}`;
     const img = anchor.sig
@@ -131,7 +143,7 @@ function sigCellHtml(key, anchor) {
 }
 
 function parafPrintHtml(key, anchor) {
-  if (!anchor || key < anchor.key) return '';
+  if (!anchor || key < anchor.key || !whenAnyFilled(state.rows[key])) return '';
   if (anchor.sig) return `<img class="sig-img" src="${anchor.sig}" alt="">`;
   return esc(anchor.text);
 }
@@ -379,7 +391,18 @@ function renderEntry() {
   syncKetCell($('#entry-ket'), kp.kat);
   $('#in-keterangan').value = kp.ticket;
 
-  $('#entry-paraf').innerHTML = sigCellHtml(selectedKey, parafAnchor());
+  refreshEntryParaf();
+}
+
+let parafHtml = '';
+function refreshEntryParaf() {
+  const el = $('#entry-paraf');
+  if (!el) return;
+  const html = sigCellHtml(selectedKey, parafAnchor());
+  if (parafHtml !== html) {
+    parafHtml = html;
+    el.innerHTML = html;
+  }
 }
 
 function updatePeriodeText() {
@@ -543,7 +566,7 @@ function tanggalTtd(iso) {
 /* Tanda tangan "Karyawan yang membuat absensi" mengikuti Paraf Karyawan di tabel. */
 function bottomPembuatSigHtml() {
   const anchor = parafAnchor();
-  if (!anchor) return '';
+  if (!parafUsed(anchor)) return '';
   return anchor.sig
     ? `<img class="sig-img ttd-bottom-img" src="${anchor.sig}" alt="">`
     : `<span class="sig-text">${esc(anchor.text)}</span>`;
@@ -747,7 +770,7 @@ function openSigModal(key, field) {
   sig.key = key;
   sig.field = field;
   const r = state.rows[key] || {};
-  $('#sig-sub').textContent = `${sigLabel(field)} — ${fmtDMYFromISO(key)}. Tanda tangan ini otomatis dipakai untuk baris ini dan semua baris di bawahnya.`;
+  $('#sig-sub').textContent = `${sigLabel(field)} — ${fmtDMYFromISO(key)}. Tanda tangan ini otomatis dipakai untuk baris ini dan baris-baris terisi di bawahnya.`;
   $('#sig-delete').hidden = !isSig(r[field]) && !String(r[SIG_TEXT_FALLBACK[field]] || '').trim();
   $('#sig-modal').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -945,6 +968,7 @@ function init() {
     save();
     syncDateOptionMarks();
     renderSplList();
+    refreshEntryParaf();
   };
   $('#entry-form').addEventListener('input', onEntryField);
   $('#entry-form').addEventListener('change', onEntryField);

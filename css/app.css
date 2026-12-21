@@ -265,6 +265,13 @@ button { font: inherit; cursor: pointer; }
 .entry-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; }
 .entry-paraf .sig-btn { height: 50px; border-radius: 12px; font-size: 13px; border-width: 1.5px; }
 .entry-paraf .sig-btn img { max-height: 40px; }
+.entry-paraf .sig-hint {
+  min-height: 50px; box-sizing: border-box;
+  display: flex; align-items: center;
+  padding: 8px 12px; border-radius: 12px;
+  border: 1px dashed #cfd9ea; background: #f8fafd;
+  font-size: 12px; line-height: 1.4; color: var(--muted);
+}
 
 .entry-foto { border-top: 1px solid var(--line); padding-top: 18px; display: flex; flex-direction: column; gap: 12px; }
 .entry-foto h3 { margin: 0 0 3px; font-size: 15px; }
