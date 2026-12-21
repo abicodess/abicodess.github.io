@@ -1,5 +1,7 @@
 @page { size: A4 portrait; margin: 0; }
 
+:root, html { color-scheme: only light; }
+
 html, body { background: #fff !important; }
 
 #screen-oc, #screen-form { display: none !important; }
@@ -32,8 +34,8 @@ html, body { background: #fff !important; }
   position: absolute; top: 0; right: 0;
   display: flex; align-items: center; gap: 4mm;
 }
-.logo-oc { height: 10mm; width: auto; max-width: 42mm; object-fit: contain; display: inline-block; mix-blend-mode: multiply; }
-.logo-biznet { height: 7.6mm; width: auto; max-width: 34mm; object-fit: contain; display: inline-block; mix-blend-mode: multiply; }
+.logo-oc { height: 10mm; width: auto; max-width: 42mm; object-fit: contain; display: inline-block; }
+.logo-biznet { height: 7.6mm; width: auto; max-width: 34mm; object-fit: contain; display: inline-block; }
 .oc-text-logo { font-weight: 700; font-size: 13pt; line-height: 10mm; }
 
 .identitas {
@@ -67,7 +69,8 @@ table.lembur th, table.lembur td {
   box-sizing: border-box;
 }
 table.lembur thead th {
-  background: #d9e0f1;
+  background: #d9e0f1 !important;
+  color: #000 !important;
   font-weight: 700;
   text-align: center;
   font-size: 7pt;
@@ -121,7 +124,7 @@ table.lembur td .sig-img { display: block; margin: 0 auto; max-height: 4.6mm; ma
   margin: 0.2mm 0 1.6mm;
   line-height: 1.15;
 }
-.spl-logo { position: absolute; top: 2.2mm; right: 4mm; height: 6.8mm; width: auto; max-width: 32mm; object-fit: contain; mix-blend-mode: multiply; }
+.spl-logo { position: absolute; top: 2.2mm; right: 4mm; height: 6.8mm; width: auto; max-width: 32mm; object-fit: contain; }
 .spl-logo.oc-text-logo { height: auto; line-height: 6.8mm; font-size: 11pt; }
 
 .spl-rows { font-size: 7.8pt; }

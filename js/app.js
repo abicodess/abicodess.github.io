@@ -9,6 +9,25 @@ const OCS = [
 ];
 const LEGACY_OC_IDS = { 'mitra-kerja': 'mku', 'oc-3': 'sigma' };
 const BIZNET_LOGO = 'assets/logo-biznet.png';
+const LOGO_CACHE = {};
+const logoSrc = src => LOGO_CACHE[src] || src;
+
+/* Logo di-cache sebagai data URL supaya cetakan (terutama Chrome mobile) tidak perlu memuat ulang gambar saat print. */
+function warmLogos() {
+  [BIZNET_LOGO, ...OCS.map(o => o.logo).filter(Boolean)].forEach(src => {
+    if (LOGO_CACHE[src]) return;
+    fetch(src)
+      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+      .then(blob => new Promise((ok, err) => {
+        const fr = new FileReader();
+        fr.onload = () => ok(fr.result);
+        fr.onerror = err;
+        fr.readAsDataURL(blob);
+      }))
+      .then(dataUrl => { LOGO_CACHE[src] = dataUrl; })
+      .catch(() => {});
+  });
+}
 const LOKASI_OPTIONS = ['Branch Jakarta Ciracas'];
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -320,7 +339,7 @@ function renderPrint() {
   const ttd = state.ttd;
 
   const logoOC = cls => oc.logo
-    ? `<img class="${cls}" src="${esc(oc.logo)}" alt="">`
+    ? `<img class="${cls}" src="${esc(logoSrc(oc.logo))}" alt="">`
     : `<span class="${cls} oc-text-logo">${esc(oc.name)}</span>`;
 
   const rowHtml = dates.map((d, i) => {
@@ -342,7 +361,7 @@ function renderPrint() {
   <section class="sheet sheet-form">
     <div class="doc-head">
       <h1>FORM TUNJANGAN KERJA</h1>
-      <div class="logos">${logoOC('logo-oc')}<img class="logo-biznet" src="${BIZNET_LOGO}" alt=""></div>
+      <div class="logos">${logoOC('logo-oc')}<img class="logo-biznet" src="${esc(logoSrc(BIZNET_LOGO))}" alt=""></div>
       <table class="identitas">
         <tbody>
           <tr><th>Nama Lengkap:</th><td>${esc(id.nama)}</td></tr>
@@ -431,9 +450,20 @@ function renderPrint() {
   $('#print-root').innerHTML = page1 + splPages.join('');
 }
 
-function doPrint() {
+function waitPrintImages() {
+  const imgs = $$('#print-root img');
+  return Promise.all(imgs.map(img => {
+    const loaded = img.complete && img.naturalWidth
+      ? Promise.resolve()
+      : new Promise(res => { img.onload = res; img.onerror = res; });
+    return loaded.then(() => (img.decode ? img.decode().catch(() => {}) : null));
+  }));
+}
+
+async function doPrint() {
   if (!getOC(state.ocId)) return;
   renderPrint();
+  await waitPrintImages();
   window.print();
 }
 
@@ -602,6 +632,7 @@ function renderLokasiOptions() {
 function init() {
   renderOCList();
   renderLokasiOptions();
+  warmLogos();
 
   $('#oc-list').addEventListener('click', e => {
     const card = e.target.closest('.oc-card');
