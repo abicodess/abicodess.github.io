@@ -1445,8 +1445,7 @@ function init() {
   document.addEventListener('input', onTtd);
   document.addEventListener('change', onTtd);
 
-  if (state.ocId && getOC(state.ocId)) openForm();
-  else showScreen('oc');
+  showScreen('oc');
 }
 
 init();
