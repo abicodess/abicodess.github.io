@@ -5,7 +5,7 @@
 const OCS = [
   { id: 'dgm', name: 'DGM', logo: 'assets/logo-dgm.png', nikLabel: 'NIK Biznet' },
   { id: 'mku', name: 'MKU', logo: 'assets/logo-mitra-kerja.png', nikLabel: 'NIK Biznet' },
-  { id: 'sigma', name: 'SIGMA', logo: null, nikLabel: 'NIK Biznet' },
+  { id: 'sigma', name: 'SIGMA', logo: 'assets/logo-sigma.png', nikLabel: 'NIK Biznet' },
 ];
 const LEGACY_OC_IDS = { 'mitra-kerja': 'mku', 'oc-3': 'sigma' };
 const BIZNET_LOGO = 'assets/logo-biznet.png';
