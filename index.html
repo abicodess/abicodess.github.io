@@ -18,7 +18,7 @@
     <div class="oc-wrap">
       <div class="brand"><span class="brand-mark">FL</span>Form Lembur Online</div>
       <h1>Pilih Outsourcing</h1>
-      <p class="muted">Pilih perusahaan outsourcing kamu untuk mulai mengisi form lembur.</p>
+      <p class="muted">Pilih perusahaan outsourcing kamu untuk mulai mengisi form lembur atau form cuti.</p>
       <div id="oc-list" class="oc-list"></div>
     </div>
   </section>
@@ -39,7 +39,15 @@
       </div>
     </header>
 
+    <nav class="form-tabs" aria-label="Menu form">
+      <div class="form-tabs-inner" role="tablist">
+        <button id="tab-lembur" class="form-tab is-active" type="button" role="tab" data-view="lembur" aria-selected="true">Form Lembur</button>
+        <button id="tab-cuti" class="form-tab" type="button" role="tab" data-view="cuti" aria-selected="false">Form Cuti</button>
+      </div>
+    </nav>
+
     <main class="container">
+      <div id="view-lembur" class="form-view">
 
       <!-- 1. Data Karyawan -->
       <section class="card">
@@ -47,14 +55,14 @@
           <span class="step">1</span>
           <div>
             <h2>Data Karyawan</h2>
-            <p>Identitas yang tercantum di bagian atas form tunjangan kerja.</p>
+            <p>Identitas yang tercantum di bagian atas form tunjangan kerja maupun form cuti.</p>
           </div>
         </div>
         <div class="grid-2">
-          <label class="field"><span>Nama Lengkap</span><input id="in-nama" type="text" autocomplete="off"></label>
-          <label class="field"><span>Posisi</span><input id="in-posisi" type="text" autocomplete="off"></label>
-          <label class="field"><span>Lokasi</span><input id="in-lokasi" type="text" autocomplete="off" list="lokasi-options"></label>
-          <label class="field"><span id="lbl-nik">NIK Biznet</span><input id="in-nik" type="text" autocomplete="off"></label>
+          <label class="field"><span>Nama Lengkap</span><input id="in-nama" data-ident="nama" type="text" autocomplete="off"></label>
+          <label class="field"><span>Posisi</span><input id="in-posisi" data-ident="posisi" type="text" autocomplete="off"></label>
+          <label class="field"><span>Lokasi</span><input id="in-lokasi" data-ident="lokasi" type="text" autocomplete="off" list="lokasi-options"></label>
+          <label class="field"><span id="lbl-nik">NIK Biznet</span><input id="in-nik" data-ident="nik" type="text" autocomplete="off"></label>
         </div>
         <div class="periode-row">
           <div class="field">
@@ -215,6 +223,119 @@
         <p class="saved-status" id="save-status" hidden></p>
         <div id="saved-list" class="saved-list"></div>
       </section>
+      </div>
+
+      <!-- ================= View: Form Cuti ================= -->
+      <div id="view-cuti" class="form-view" hidden>
+        <!-- 1. Data Karyawan -->
+        <section class="card">
+          <div class="card-head">
+            <span class="step">1</span>
+            <div>
+              <h2>Data Karyawan</h2>
+              <p>Identitas yang tercantum di bagian atas Form Keterangan Absensi (cuti). Sama dengan Data Karyawan di Form Lembur.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <label class="field"><span>Nama Lengkap</span><input id="c-nama" data-ident="nama" type="text" autocomplete="off"></label>
+            <label class="field"><span>Posisi</span><input id="c-posisi" data-ident="posisi" type="text" autocomplete="off"></label>
+            <label class="field"><span>Lokasi</span><input id="c-lokasi" data-ident="lokasi" type="text" autocomplete="off" list="lokasi-options"></label>
+            <label class="field"><span id="c-lbl-nik">NIK Biznet</span><input id="c-nik" data-ident="nik" type="text" autocomplete="off"></label>
+          </div>
+        </section>
+
+        <!-- 2. Data Cuti -->
+        <section class="card">
+          <div class="card-head">
+            <span class="step">2</span>
+            <div>
+              <h2>Data Cuti</h2>
+              <p>Pilih jenis cuti, lalu isi tanggal mulai &amp; selesai, jumlah cuti (hari), dan keterangan. Jenis cuti yang dipilih otomatis masuk ke baris yang sesuai di tabel FORM KETERANGAN ABSENSI saat dicetak.</p>
+            </div>
+          </div>
+          <div class="entry-form" id="cuti-form">
+            <label class="field" for="c-jenis">
+              <span>Jenis Cuti</span>
+              <select id="c-jenis" data-cuti-field="jenis">
+                <option value="">&mdash; Pilih jenis cuti &mdash;</option>
+                <option>Cuti Tahunan</option>
+                <option>Sakit</option>
+                <option>Cuti Khusus</option>
+              </select>
+            </label>
+            <div class="entry-times">
+              <label class="field" for="c-mulai">
+                <span>Tanggal mulai</span>
+                <input id="c-mulai" data-cuti-field="tanggalMulai" type="date">
+              </label>
+              <label class="field" for="c-selesai">
+                <span>Tanggal selesai</span>
+                <input id="c-selesai" data-cuti-field="tanggalSelesai" type="date">
+              </label>
+            </div>
+            <div class="entry-two">
+              <label class="field" for="c-jumlah">
+                <span>Jumlah cuti (hari)</span>
+                <input id="c-jumlah" data-cuti-field="jumlah" type="number" min="1" step="1" inputmode="numeric" placeholder="mis. 3" autocomplete="off">
+              </label>
+              <label class="field" for="c-keterangan">
+                <span>Keterangan</span>
+                <input id="c-keterangan" data-cuti-field="keterangan" type="text" placeholder="mis. Keperluan keluarga" autocomplete="off">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Saldo Cuti -->
+        <section class="card">
+          <div class="card-head">
+            <span class="step">3</span>
+            <div>
+              <h2>Saldo Cuti</h2>
+              <p>Sisa Cuti tahunan otomatis dihitung dari Saldo Cuti dikurangi Cuti yang diambil. Bisa juga diketik manual; kosongkan lagi untuk kembali menghitung otomatis.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <label class="field" for="c-saldo"><span>Saldo Cuti</span><input id="c-saldo" data-cuti-field="saldo" type="text" inputmode="decimal" placeholder="mis. 12" autocomplete="off"></label>
+            <label class="field" for="c-diambil"><span>Cuti yang diambil</span><input id="c-diambil" data-cuti-field="diambil" type="text" inputmode="decimal" placeholder="mis. 3" autocomplete="off"></label>
+            <label class="field saldo-sisa" for="c-sisa">
+              <span>Sisa Cuti tahunan</span>
+              <div class="time-auto-wrap" id="c-sisa-wrap">
+                <input id="c-sisa" data-cuti-field="sisa" type="text" inputmode="decimal" placeholder="otomatis: saldo - diambil" autocomplete="off">
+                <span class="auto-badge" id="c-sisa-badge" hidden>otomatis</span>
+              </div>
+            </label>
+          </div>
+          <p class="entry-hint" id="c-sisa-hint"></p>
+        </section>
+
+        <!-- 4. Tanda Tangan -->
+        <section class="card">
+          <div class="card-head">
+            <span class="step">4</span>
+            <div>
+              <h2>Tanda Tangan</h2>
+              <p>Paraf karyawan ditandatangani digital dan tercetak di atas nama &ldquo;Karyawan yang bersangkutan&rdquo;. Tanda tangan &ldquo;Mengetahui atasan&rdquo; dikosongkan untuk ditandatangani manual. Tanggal tercetak seperti &ldquo;Tanggal: 1 Juli 2026&rdquo;.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="ttd-col">
+              <h3>Karyawan yang bersangkutan</h3>
+              <p class="ttd-auto">Nama otomatis mengikuti Nama Lengkap di Data Karyawan.</p>
+              <div class="field">
+                <span>Paraf Karyawan</span>
+                <div class="entry-paraf" id="c-paraf"></div>
+              </div>
+              <label class="field"><span>Tanggal</span><input data-ttd="pembuatTanggal" type="date"></label>
+            </div>
+            <div class="ttd-col">
+              <h3>Mengetahui atasan</h3>
+              <label class="field"><span>Nama</span><input data-ttd="atasanNama" type="text" autocomplete="off"></label>
+              <label class="field"><span>Tanggal</span><input data-ttd="atasanTanggal" type="date"></label>
+            </div>
+          </div>
+        </section>
+      </div>
 
       <div class="bottom-print">
         <div class="filename-field">

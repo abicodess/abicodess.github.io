@@ -48,6 +48,9 @@ const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', '
 const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const STORAGE_KEY = 'form-lembur-state-v1';
+const FORM_TYPES = ['lembur', 'cuti'];
+const CUTI_JENIS = ['Cuti Tahunan', 'Sakit', 'Cuti Khusus'];
+const CUTI_SIG_KEY = '__cuti__';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -180,16 +183,25 @@ function defaultSpl(overrides) {
   };
 }
 
+function defaultCuti() {
+  return {
+    jenis: '', tanggalMulai: '', tanggalSelesai: '', jumlah: '', keterangan: '',
+    saldo: '', diambil: '', sisa: '', sisaManual: false, paraf: '',
+  };
+}
+
 function defaultState() {
   const now = new Date();
   return {
     ocId: null,
+    formType: 'lembur',
     identitas: { nama: '', posisi: '', lokasi: '', nik: '' },
     periode: { bulan: now.getMonth(), tahun: now.getFullYear() },
     rows: {},
     ttd: { pembuatNama: '', pembuatTanggal: '', atasanNama: '', atasanTanggal: '' },
     fotos: [],
     fileName: '',
+    cuti: defaultCuti(),
   };
 }
 
@@ -220,14 +232,20 @@ function normalizeState(s) {
   }
   const signed = Object.keys(rows).filter(k => isSig(rows[k].ttdKaryawan) || String(rows[k].parafKaryawan || '').trim()).sort();
   for (const k of signed.slice(1)) { delete rows[k].ttdKaryawan; delete rows[k].parafKaryawan; }
+  const rawCuti = s.cuti && typeof s.cuti === 'object' ? s.cuti : {};
+  const cuti = { ...defaultCuti(), ...rawCuti, sisaManual: !!rawCuti.sisaManual };
+  if (!CUTI_JENIS.includes(cuti.jenis)) cuti.jenis = '';
+  if (!isSig(cuti.paraf)) cuti.paraf = '';
   return {
     ...d,
     ...s,
+    formType: FORM_TYPES.includes(s.formType) ? s.formType : 'lembur',
     identitas: { ...d.identitas, ...(s.identitas || {}) },
     periode: { ...d.periode, ...(s.periode || {}) },
     rows,
     ttd: { ...d.ttd, ...(s.ttd || {}) },
     fotos: Array.isArray(s.fotos) ? s.fotos.filter(isSig) : [],
+    cuti,
   };
 }
 
@@ -508,6 +526,11 @@ function renderFotoSheets() {
 /* Nama file PDF: bisa diganti user sebelum cetak; default otomatis dari nama & periode. */
 function defaultFileName() {
   const nama = (state.identitas.nama || '').trim() || 'Karyawan';
+  if (state.formType === 'cuti') {
+    const c = state.cuti;
+    const tgl = c.tanggalMulai ? ` - ${fmtLongDateFromISO(c.tanggalMulai)}` : '';
+    return `Form Cuti - ${nama}${tgl}`;
+  }
   const { bulan, tahun } = state.periode;
   const nextBulan = (bulan + 1) % 12;
   const nextTahun = bulan === 11 ? tahun + 1 : tahun;
@@ -516,7 +539,8 @@ function defaultFileName() {
 
 function printFileName() {
   const raw = String(state.fileName || '').trim() || defaultFileName();
-  return raw.replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Form Lembur';
+  const fallback = state.formType === 'cuti' ? 'Form Cuti' : 'Form Lembur';
+  return raw.replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim() || fallback;
 }
 
 function syncFileNameInput() {
@@ -613,8 +637,11 @@ function renderSaved() {
     const foto = Array.isArray(s.fotos) ? s.fotos.length : 0;
     const oc = getOC(s.ocId);
     const nama = String((s.identitas || {}).nama || '').trim() || 'Tanpa nama';
-    const meta = [oc ? oc.name : '-', savedPeriodLabel(p), `${hari} hari terisi`];
-    if (foto) meta.push(`${foto} foto`);
+    const isCuti = s.formType === 'cuti';
+    const meta = isCuti
+      ? [oc ? oc.name : '-', 'Form Cuti', String((s.cuti || {}).jenis || 'Tanpa jenis')]
+      : [oc ? oc.name : '-', savedPeriodLabel(p), `${hari} hari terisi`];
+    if (!isCuti && foto) meta.push(`${foto} foto`);
     return `<div class="saved-item" data-saved-id="${esc(e.id)}">
       <div class="saved-info">
         <div class="saved-name">${esc(e.name || 'Tanpa nama')}</div>
@@ -673,7 +700,7 @@ function deleteSavedData(id) {
   });
 }
 function resetForm() {
-  askConfirm('Reset semua isian?', 'Reset semua isian form? Identitas, rincian lembur, tanda tangan, dan foto akan dikosongkan. Data yang sudah disimpan tidak ikut terhapus.', 'Reset', true, () => {
+  askConfirm('Reset semua isian?', 'Reset semua isian form? Identitas, rincian lembur, data cuti, tanda tangan, dan foto akan dikosongkan. Data yang sudah disimpan tidak ikut terhapus.', 'Reset', true, () => {
     closeSigModal();
     const fresh = defaultState();
     fresh.ocId = state.ocId;
@@ -688,21 +715,87 @@ function resetForm() {
   });
 }
 
+/* ===================== Form Cuti ===================== */
+function cutiAutoSisa() {
+  const s = String(state.cuti.saldo ?? '').trim().replace(',', '.');
+  const d = String(state.cuti.diambil ?? '').trim().replace(',', '.');
+  if (s === '' || d === '') return '';
+  const sn = Number(s), dn = Number(d);
+  if (!isFinite(sn) || !isFinite(dn)) return '';
+  return String(Math.round((sn - dn) * 100) / 100);
+}
+
+function renderCutiSisaInput() {
+  const c = state.cuti;
+  const auto = cutiAutoSisa();
+  const manual = !!c.sisaManual;
+  if (!manual) c.sisa = auto;
+  const inp = $('#c-sisa');
+  if (!manual || document.activeElement !== inp) inp.value = c.sisa || '';
+  const isAuto = !manual && auto !== '';
+  $('#c-sisa-badge').hidden = !isAuto;
+  $('#c-sisa-wrap').classList.toggle('is-auto', isAuto);
+  const hint = $('#c-sisa-hint');
+  if (manual) hint.textContent = 'Sisa Cuti tahunan diisi manual. Kosongkan kolom Sisa Cuti untuk kembali menghitung otomatis (Saldo Cuti - Cuti yang diambil).';
+  else if (isAuto) hint.textContent = 'Sisa Cuti tahunan dihitung otomatis: Saldo Cuti - Cuti yang diambil.';
+  else hint.textContent = 'Isi Saldo Cuti dan Cuti yang diambil agar Sisa Cuti tahunan terhitung otomatis, atau ketik manual.';
+}
+
+function renderCutiParaf() {
+  const el = $('#c-paraf');
+  if (!el) return;
+  const paraf = state.cuti.paraf;
+  el.innerHTML = isSig(paraf)
+    ? `<button type="button" class="sig-btn sig-signed" data-cuti-sig title="Ubah Paraf Karyawan"><img src="${paraf}" alt="Paraf Karyawan"></button>`
+    : `<button type="button" class="sig-btn" data-cuti-sig>${SIG_ICON}Tanda tangan</button>`;
+}
+
+function renderCuti() {
+  const c = state.cuti;
+  $('#c-jenis').value = CUTI_JENIS.includes(c.jenis) ? c.jenis : '';
+  $('#c-mulai').value = c.tanggalMulai || '';
+  $('#c-selesai').value = c.tanggalSelesai || '';
+  $('#c-jumlah').value = c.jumlah || '';
+  $('#c-keterangan').value = c.keterangan || '';
+  $('#c-saldo').value = c.saldo || '';
+  $('#c-diambil').value = c.diambil || '';
+  renderCutiSisaInput();
+  renderCutiParaf();
+}
+
+function renderIdentInputs() {
+  $$('[data-ident]').forEach(el => { el.value = state.identitas[el.dataset.ident] ?? ''; });
+}
+
+function switchView(type) {
+  if (!FORM_TYPES.includes(type) || state.formType === type) return;
+  state.formType = type;
+  state.fileName = '';
+  save();
+  openForm();
+}
+
 function openForm() {
   const oc = getOC(state.ocId);
   if (!oc) { showScreen('oc'); return; }
+  const isCuti = state.formType === 'cuti';
 
   $('#topbar-logo').innerHTML = oc.logo
     ? `<img src="${esc(oc.logo)}" alt="">`
     : `<span class="oc-initials">${esc(initials(oc.name))}</span>`;
   $('#topbar-name').textContent = oc.name;
   $('#lbl-nik').textContent = oc.nikLabel;
+  $('#c-lbl-nik').textContent = oc.nikLabel;
 
-  $('#in-nama').value = state.identitas.nama;
-  $('#in-posisi').value = state.identitas.posisi;
-  $('#in-lokasi').value = state.identitas.lokasi;
-  $('#in-nik').value = state.identitas.nik;
+  $('#view-lembur').hidden = isCuti;
+  $('#view-cuti').hidden = !isCuti;
+  $$('.form-tab').forEach(tab => {
+    const on = tab.dataset.view === state.formType;
+    tab.classList.toggle('is-active', on);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
 
+  renderIdentInputs();
   populatePeriodeSelects();
   $('#in-bulan').value = String(state.periode.bulan);
   $('#in-tahun').value = String(state.periode.tahun);
@@ -712,6 +805,7 @@ function openForm() {
   renderEntry();
   renderFotos();
   renderSaved();
+  renderCuti();
   syncFileNameInput();
   updatePeriodeText();
   showScreen('form');
@@ -737,9 +831,96 @@ function bottomPembuatSigHtml() {
     : `<span class="sig-text">${esc(anchor.text)}</span>`;
 }
 
+function cutiSheetHtml(oc) {
+  const id = state.identitas;
+  const ttd = state.ttd;
+  const c = state.cuti;
+  const logoOC = oc.logo
+    ? `<img class="cuti-logo cuti-logo-oc" src="${esc(logoSrc(oc.logo))}" alt="">`
+    : `<span class="cuti-logo cuti-logo-oc oc-text-logo">${esc(oc.name)}</span>`;
+  const sel = CUTI_JENIS.includes(c.jenis) ? c.jenis : '';
+  const blankRange = 'mulai _________ sampai _________';
+  const range = (c.tanggalMulai || c.tanggalSelesai)
+    ? `mulai ${c.tanggalMulai ? fmtDMYFromISO(c.tanggalMulai) : '_________'} sampai ${c.tanggalSelesai ? fmtDMYFromISO(c.tanggalSelesai) : '_________'}`
+    : blankRange;
+  const jumlah = String(c.jumlah ?? '').trim();
+  const rows = CUTI_JENIS.map(j => {
+    const on = j === sel;
+    const isTahunan = j === 'Cuti Tahunan';
+    const tanggal = on ? range : (isTahunan ? '' : blankRange);
+    const hari = on ? (jumlah ? `${esc(jumlah)} Hari` : '______ Hari') : (isTahunan ? '' : '______ Hari');
+    return `<tr>
+        <td>${esc(j)}</td>
+        <td>${tanggal}</td>
+        <td>${hari}</td>
+        <td class="ket">${on ? esc(c.keterangan) : ''}</td>
+      </tr>`;
+  }).join('');
+  const tglLong = iso => (iso ? fmtLongDateFromISO(iso) : '________________');
+  const paraf = isSig(c.paraf) ? `<img class="sig-img" src="${c.paraf}" alt="">` : '';
+  const auto = cutiAutoSisa();
+  const sisa = !c.sisaManual && auto !== '' ? auto : c.sisa;
+  return `
+  <section class="sheet sheet-cuti">
+    <div class="cuti-head">
+      <h1>FORM KETERANGAN ABSENSI</h1>
+      ${logoOC}
+      <img class="cuti-logo cuti-logo-biznet" src="${esc(logoSrc(BIZNET_LOGO))}" alt="">
+    </div>
+    <table class="cuti-ident">
+      <colgroup><col style="width:21.3%"><col style="width:29.3%"><col style="width:17.8%"><col style="width:31.6%"></colgroup>
+      <tbody>
+        <tr><th>Nama Lengkap:</th><td>${esc(id.nama)}</td><th>Lokasi :</th><td>${esc(id.lokasi)}</td></tr>
+        <tr><th>Posisi :</th><td>${esc(id.posisi)}</td><th>${esc(oc.nikLabel)} :</th><td>${esc(id.nik)}</td></tr>
+      </tbody>
+    </table>
+    <table class="cuti-tbl">
+      <colgroup><col style="width:30.7%"><col style="width:35.7%"><col style="width:21.3%"><col style="width:12.3%"></colgroup>
+      <thead>
+        <tr><th>Jenis Cuti</th><th>Tanggal</th><th>Jumlah Cuti</th><th class="ket">Keterangan</th></tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="cuti-mid">
+      <table class="cuti-saldo">
+        <colgroup><col style="width:69.4%"><col style="width:30.6%"></colgroup>
+        <tbody>
+          <tr><th>Saldo Cuti :</th><td>${esc(c.saldo)}</td></tr>
+          <tr><th>Cuti yang diambil :</th><td>${esc(c.diambil)}</td></tr>
+          <tr><th>Sisa Cuti tahunan:</th><td>${esc(sisa)}</td></tr>
+        </tbody>
+      </table>
+      <div class="cuti-notes">
+        <p>Keterangan:</p>
+        <p class="n">1. Ketidakhadiran karena sakit, wajib melampirakan surat dokter</p>
+      </div>
+    </div>
+    <div class="cuti-ttd">
+      <div></div>
+      <div>
+        <div class="role">Karyawan yang bersangkutan,</div>
+        <div class="space">${paraf}</div>
+        <div class="nama">${parenName(id.nama)}</div>
+        <div class="tgl">Tanggal: ${tglLong(ttd.pembuatTanggal)}</div>
+      </div>
+      <div></div>
+      <div>
+        <div class="role">Mengetahui atasan,</div>
+        <div class="space"></div>
+        <div class="nama">${parenName(ttd.atasanNama)}</div>
+        <div class="tgl">Tanggal: ${tglLong(ttd.atasanTanggal)}</div>
+      </div>
+    </div>
+  </section>`;
+}
+
 function renderPrint() {
   const oc = getOC(state.ocId);
   if (!oc) return;
+  if (state.formType === 'cuti') {
+    $('#print-root').innerHTML = cutiSheetHtml(oc);
+    return;
+  }
 
   const { bulan, tahun } = state.periode;
   const dates = periodeDates(bulan, tahun);
@@ -931,11 +1112,14 @@ function sigLabel(field) {
 }
 
 function openSigModal(key, field) {
-  if (!SIG_TEXT_FALLBACK[field]) return;
+  const isCuti = key === CUTI_SIG_KEY && field === 'paraf';
+  if (!isCuti && !SIG_TEXT_FALLBACK[field]) return;
   sig.key = key;
   sig.field = field;
-  const r = state.rows[key] || {};
-  $('#sig-sub').textContent = `${sigLabel(field)} — ${fmtDMYFromISO(key)}. Tanda tangan ini otomatis dipakai untuk baris ini dan baris-baris terisi di bawahnya.`;
+  const r = isCuti ? state.cuti : (state.rows[key] || {});
+  $('#sig-sub').textContent = isCuti
+    ? `${sigLabel(field)} — Form Cuti (Form Keterangan Absensi). Tanda tangan ini tercetak di atas nama Karyawan yang bersangkutan.`
+    : `${sigLabel(field)} — ${fmtDMYFromISO(key)}. Tanda tangan ini otomatis dipakai untuk baris ini dan baris-baris terisi di bawahnya.`;
   $('#sig-delete').hidden = !isSig(r[field]) && !String(r[SIG_TEXT_FALLBACK[field]] || '').trim();
   $('#sig-modal').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -975,6 +1159,13 @@ function clearParafRows(exceptKey) {
 
 function saveSignature() {
   if (!sig.hasInk || !sig.key || !sig.field) return;
+  if (sig.key === CUTI_SIG_KEY) {
+    state.cuti.paraf = exportSignature();
+    save();
+    closeSigModal();
+    renderCuti();
+    return;
+  }
   clearParafRows(sig.key);
   const row = state.rows[sig.key] || (state.rows[sig.key] = {});
   row[sig.field] = exportSignature();
@@ -986,6 +1177,13 @@ function saveSignature() {
 }
 
 function deleteSignature() {
+  if (sig.key === CUTI_SIG_KEY) {
+    state.cuti.paraf = '';
+    save();
+    closeSigModal();
+    renderCuti();
+    return;
+  }
   clearParafRows(null);
   if (sig.key && sig.field) save();
   closeSigModal();
@@ -1051,8 +1249,6 @@ function initSigPad() {
 }
 
 /* ===================== Event ===================== */
-const IDENT_FIELDS = { 'in-nama': 'nama', 'in-posisi': 'posisi', 'in-lokasi': 'lokasi', 'in-nik': 'nik' };
-
 function renderLokasiOptions() {
   $('#lokasi-options').innerHTML = LOKASI_OPTIONS.map(v => `<option value="${esc(v)}"></option>`).join('');
 }
@@ -1075,13 +1271,41 @@ function init() {
 
   $$('.btn-print').forEach(btn => btn.addEventListener('click', doPrint));
 
-  Object.entries(IDENT_FIELDS).forEach(([id, key]) => {
-    $('#' + id).addEventListener('input', e => {
-      state.identitas[key] = e.target.value;
-      save();
-      renderSplList();
-      if (key === 'nama' && !state.fileName) syncFileNameInput();
-    });
+  $$('.form-tab').forEach(tab => tab.addEventListener('click', () => switchView(tab.dataset.view)));
+
+  $('#screen-form').addEventListener('input', e => {
+    const inp = e.target.closest('[data-ident]');
+    if (!inp) return;
+    const key = inp.dataset.ident;
+    state.identitas[key] = inp.value;
+    save();
+    $$(`[data-ident="${key}"]`).forEach(el => { if (el !== inp) el.value = inp.value; });
+    renderSplList();
+    if (key === 'nama' && !state.fileName) syncFileNameInput();
+  });
+
+  const onCutiField = e => {
+    const inp = e.target.closest('[data-cuti-field]');
+    if (!inp) return;
+    const field = inp.dataset.cutiField;
+    const c = state.cuti;
+    if (field === 'sisa') {
+      const v = inp.value;
+      c.sisa = v;
+      c.sisaManual = v.trim() !== '' && v.trim() !== cutiAutoSisa();
+    } else if (field === 'saldo' || field === 'diambil') {
+      c[field] = inp.value;
+    } else {
+      c[field] = inp.value;
+    }
+    save();
+    if (field === 'saldo' || field === 'diambil' || field === 'sisa') renderCutiSisaInput();
+    if (!state.fileName && (field === 'tanggalMulai' || field === 'tanggalSelesai')) syncFileNameInput();
+  };
+  $('#view-cuti').addEventListener('input', onCutiField);
+  $('#view-cuti').addEventListener('change', onCutiField);
+  $('#view-cuti').addEventListener('click', e => {
+    if (e.target.closest('[data-cuti-sig]')) openSigModal(CUTI_SIG_KEY, 'paraf');
   });
 
   $('#in-filename').addEventListener('input', e => {
@@ -1212,7 +1436,11 @@ function init() {
 
   const onTtd = e => {
     const t = e.target;
-    if (t.dataset && t.dataset.ttd) { state.ttd[t.dataset.ttd] = t.value; save(); }
+    if (t.dataset && t.dataset.ttd) {
+      state.ttd[t.dataset.ttd] = t.value;
+      save();
+      $$(`[data-ttd="${t.dataset.ttd}"]`).forEach(el => { if (el !== t) el.value = t.value; });
+    }
   };
   document.addEventListener('input', onTtd);
   document.addEventListener('change', onTtd);
