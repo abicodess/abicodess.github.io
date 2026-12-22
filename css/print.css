@@ -1,6 +1,6 @@
 @page { size: A4 portrait; margin: 0; }
 
-:root, html { color-scheme: only light; }
+:root, html, body { color-scheme: only light !important; }
 
 html, body { background: #fff !important; }
 
