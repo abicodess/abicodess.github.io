@@ -300,13 +300,13 @@ button { font: inherit; cursor: pointer; }
   background: var(--pill-bg); border: 1px solid var(--pill-border);
   color: var(--pill-ink); padding: 8px 15px;
 }
-.home-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.home-menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .home-card {
   appearance: none; cursor: pointer;
   background: var(--oc-card-bg);
   border: 1px solid var(--oc-card-border);
   border-radius: 22px;
-  padding: 26px 22px 24px;
+  padding: 24px 16px 22px;
   display: flex; flex-direction: column; align-items: center; gap: 12px;
   box-shadow: var(--oc-card-shadow);
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;

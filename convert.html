@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <meta name="theme-color" content="#edf0f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131720" media="(prefers-color-scheme: dark)">
+  <title>Convert Dokumen</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231747b8'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='700' text-anchor='middle' fill='%23fff'%3ECV%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/convert.css">
+</head>
+<body class="convert-page">
+
+  <section class="paraf-wrap">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a id="btn-back" class="btn-ghost" href="index.html">&#8592; Kembali ke Form</a>
+        <div class="topbar-oc">
+          <span class="topbar-logo"><span class="oc-initials">CV</span></span>
+          <span class="topbar-name">Convert Dokumen</span>
+        </div>
+        <a class="btn-ghost topbar-link" href="scan.html">Scan Dokumen &rarr;</a>
+      </div>
+    </header>
+
+    <main class="container conv-main">
+      <!-- 1. Pilih file -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">1</span>
+          <div>
+            <h2>Pilih File</h2>
+            <p>Pilih file yang mau dikonversi: <strong>Word (.docx)</strong>, <strong>Excel/CSV (.xlsx/.xls/.csv)</strong>, <strong>PDF</strong>, atau gambar (JPG/PNG/WEBP). Semua diproses langsung di HP/komputer ini &mdash; tidak diunggah ke mana-mana.</p>
+          </div>
+        </div>
+        <div class="conv-pick-row">
+          <input id="in-conv" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.jpg,.jpeg,.png,.webp,application/pdf,image/png,image/jpeg,image/webp" hidden>
+          <button id="btn-conv-pick" class="btn-primary" type="button">Pilih File</button>
+          <span id="conv-info" class="conv-info"></span>
+        </div>
+        <p class="doc-msg" id="conv-msg" hidden></p>
+      </section>
+
+      <!-- 2. Format tujuan -->
+      <section class="card" id="card-target" hidden>
+        <div class="card-head">
+          <span class="step">2</span>
+          <div>
+            <h2>Pilih Format Tujuan</h2>
+            <p id="conv-detect">Pilih format hasil konversi.</p>
+          </div>
+        </div>
+        <div class="conv-targets" id="conv-targets"></div>
+      </section>
+
+      <!-- 3. Hasil (khusus PDF -> JPG per halaman) -->
+      <section class="card" id="card-result" hidden>
+        <div class="card-head">
+          <span class="step">3</span>
+          <div>
+            <h2>Hasil</h2>
+            <p id="conv-result-desc"></p>
+          </div>
+        </div>
+        <div class="conv-files" id="conv-files"></div>
+      </section>
+
+      <div class="bottom-print conv-export" id="conv-export" hidden>
+        <div class="filename-field">
+          <label class="field" for="in-conv-out">
+            <span>Nama file hasil</span>
+            <input id="in-conv-out" type="text" autocomplete="off">
+          </label>
+        </div>
+        <div class="conv-export-btns">
+          <button id="btn-conv-go" class="btn-primary btn-big" type="button">Convert &amp; Unduh</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <script src="vendor/pdf.min.js"></script>
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="vendor/mammoth.browser.min.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="js/convert.js"></script>
+</body>
+</html>

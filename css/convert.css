@@ -1,0 +1,57 @@
+/* ================= Halaman Convert Dokumen ================= */
+.paraf-wrap { min-height: 100vh; }
+.conv-main { max-width: 980px; }
+.topbar a.btn-ghost { text-decoration: none; }
+.topbar a.topbar-link { white-space: nowrap; }
+
+.conv-pick-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.conv-pick-row .btn-primary { padding: 11px 18px; font-size: 14px; }
+.conv-info { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
+.doc-msg { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--status-err); font-weight: 600; }
+.doc-msg.is-info { color: var(--status-ok); }
+
+.conv-targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.conv-target {
+  appearance: none; cursor: pointer; font-family: inherit; text-align: left;
+  background: var(--panel-bg); color: var(--ink);
+  border: 1.5px solid var(--card-border); border-radius: 14px;
+  padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 4px;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.conv-target:hover { border-color: var(--brand); }
+.conv-target:focus-visible { outline: var(--outline-ring); outline-offset: 2px; }
+.conv-target.is-on { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 1px var(--brand); }
+.conv-target:disabled { opacity: .5; cursor: not-allowed; }
+.conv-target-title { font-weight: 700; font-size: 14.5px; color: var(--ink-strong); }
+.conv-target-desc { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+
+.conv-export-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.conv-export-btns .btn-big { min-width: 210px; }
+
+.conv-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.conv-file {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; border: 1px solid var(--card-border); border-radius: 14px;
+  background: var(--panel-bg);
+}
+.conv-file img {
+  display: block; width: 100%; height: 180px; object-fit: contain;
+  background: #ffffff; border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, .08);
+}
+.conv-file-name { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.35; }
+.conv-file-dl { height: 36px; border-radius: 10px; font-size: 13px; }
+.conv-all { height: 46px; border-radius: 12px; font-size: 14px; }
+
+@media (max-width: 520px) {
+  .conv-pick-row { width: 100%; }
+  .conv-pick-row .btn-primary { flex: 1 1 100%; justify-content: center; }
+  .conv-targets { grid-template-columns: 1fr; }
+  .conv-export-btns { width: 100%; }
+  .conv-export-btns .btn-big { flex: 1 1 100%; min-width: 0; }
+  .conv-files { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .conv-file img { height: 150px; }
+  .topbar a.topbar-link { display: none; }
+}
