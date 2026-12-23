@@ -285,7 +285,7 @@
     const W = el.clientWidth || 1;
     const H = el.clientHeight || 1;
     const aspect = sigAspect || 0.4;
-    stamp.fw = Math.min(0.85, Math.max(0.08, stamp.fw));
+    stamp.fw = Math.min(0.85, Math.max(0.03, stamp.fw));
     const fh = (stamp.fw * W * aspect) / H;
     stamp.fx = Math.min(1 - stamp.fw, Math.max(0, stamp.fx));
     stamp.fy = Math.min(1 - fh, Math.max(0, stamp.fy));
