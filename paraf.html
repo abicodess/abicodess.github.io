@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <meta name="theme-color" content="#edf0f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131720" media="(prefers-color-scheme: dark)">
+  <title>Paraf Dokumen</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231747b8'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='700' text-anchor='middle' fill='%23fff'%3EPD%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/paraf.css">
+</head>
+<body class="paraf-page">
+
+  <section class="paraf-wrap">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a id="btn-back" class="btn-ghost" href="index.html">&#8592; Kembali ke Form</a>
+        <div class="topbar-oc">
+          <span class="topbar-logo"><span class="oc-initials">PD</span></span>
+          <span class="topbar-name">Paraf Dokumen</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container paraf-main">
+      <!-- 1. Tanda tangan -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">1</span>
+          <div>
+            <h2>Paraf Kamu</h2>
+            <p>Gambar tanda tangan digital sekali di sini &mdash; tanda tangan ini dipakai untuk memaraf file apa pun yang kamu import (PDF, gambar, Word, Excel). Tersimpan di browser ini, jadi tidak perlu digambar ulang.</p>
+          </div>
+        </div>
+        <div class="docsig-row">
+          <div class="docsig-preview" id="docsig-preview"></div>
+          <div class="docsig-actions">
+            <button id="btn-docsig" class="btn-primary" type="button">Tanda tangani di sini</button>
+            <button id="btn-docsig-form" class="btn-outline" type="button" hidden>Pakai paraf dari Form</button>
+            <button id="btn-docsig-del" class="btn-danger" type="button" hidden>Hapus</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Import file -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">2</span>
+          <div>
+            <h2>Import File</h2>
+            <p>Pilih file yang mau diparaf: <strong>PDF</strong>, gambar (JPG/PNG/WEBP), Word (<strong>.docx</strong>), Excel (<strong>.xlsx/.xls</strong>), atau CSV. File diproses langsung di HP/komputer ini &mdash; tidak diunggah ke mana-mana.</p>
+          </div>
+        </div>
+        <div class="doc-import-row">
+          <input id="in-doc" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.xls,.csv,application/pdf,image/png,image/jpeg,image/webp" hidden>
+          <button id="btn-doc" class="btn-outline btn-foto" type="button">Pilih File dari Perangkat</button>
+          <span id="doc-info" class="doc-info"></span>
+        </div>
+        <p class="doc-msg" id="doc-msg" hidden></p>
+      </section>
+
+      <!-- 3. Posisi paraf + preview dokumen -->
+      <section class="card" id="card-pos" hidden>
+        <div class="card-head">
+          <span class="step">3</span>
+          <div>
+            <h2>Atur Posisi Paraf</h2>
+            <p>Geser paraf di atas dokumen untuk memindahkan posisinya. Ketuk halaman lain untuk menempelkan paraf di halaman itu. Ukuran paraf diatur lewat slider di bawah.</p>
+          </div>
+        </div>
+        <div class="doc-tools">
+          <label class="field doc-size-field" for="in-doc-size">
+            <span>Ukuran paraf: <strong id="doc-size-val">28%</strong></span>
+            <input id="in-doc-size" type="range" min="10" max="70" step="1" value="28">
+          </label>
+          <span class="doc-page-info" id="doc-page-info"></span>
+        </div>
+        <div class="doc-view" id="doc-view"></div>
+      </section>
+
+      <div class="bottom-print doc-export" id="doc-export" hidden>
+        <div class="filename-field">
+          <label class="field" for="in-doc-out">
+            <span>Nama file hasil</span>
+            <input id="in-doc-out" type="text" autocomplete="off">
+          </label>
+        </div>
+        <div class="doc-export-btns">
+          <button id="btn-doc-share" class="btn-outline" type="button" hidden>Bagikan</button>
+          <button id="btn-doc-export" class="btn-primary btn-big" type="button">Unduh Hasil</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ================= Modal Tanda Tangan Digital ================= -->
+  <div id="sig-modal" class="modal" hidden>
+    <div id="sig-backdrop" class="modal-backdrop"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sig-title">
+      <div class="modal-head">
+        <h3 id="sig-title">Tanda Tangan Kamu</h3>
+        <p id="sig-sub">Tanda tangan ini akan dipakai untuk memaraf file yang kamu import.</p>
+      </div>
+      <div class="sig-pad-wrap">
+        <canvas id="sig-canvas"></canvas>
+        <span class="sig-pad-hint" id="sig-hint">Tanda tangan di sini</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="sig-clear" class="btn-outline">Hapus Coretan</button>
+        <button type="button" id="sig-delete" class="btn-danger" hidden>Hapus Tanda Tangan</button>
+        <span class="spacer"></span>
+        <button type="button" id="sig-cancel" class="btn-outline">Batal</button>
+        <button type="button" id="sig-save" class="btn-primary" disabled>Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal Konfirmasi / Info ================= -->
+  <div id="confirm-modal" class="modal" hidden>
+    <div id="confirm-backdrop" class="modal-backdrop"></div>
+    <div class="modal-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
+      <div class="modal-head">
+        <h3 id="confirm-title"></h3>
+        <p id="confirm-msg"></p>
+      </div>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button type="button" id="confirm-cancel" class="btn-outline">Batal</button>
+        <button type="button" id="confirm-ok" class="btn-primary">Ya</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/pdf.min.js"></script>
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="vendor/mammoth.browser.min.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="js/paraf.js"></script>
+</body>
+</html>

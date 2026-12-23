@@ -293,6 +293,16 @@ button { font: inherit; cursor: pointer; }
 .oc-wrap > .muted { color: var(--muted); margin: 0 0 30px; font-size: 15.5px; line-height: 1.55; max-width: 560px; }
 
 .oc-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+.oc-more { margin-top: 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); }
+.oc-more-link {
+  color: var(--oc-cta-ink); background: var(--oc-cta-bg);
+  font-weight: 700; font-size: 13px; text-decoration: none;
+  padding: 9px 17px; border-radius: 999px;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.oc-more-link:hover { background: var(--grad); color: #fff; box-shadow: var(--btn-shadow); }
+.oc-more-link:focus-visible { outline: var(--outline-ring); outline-offset: 2px; }
 .oc-card {
   appearance: none;
   background: var(--oc-card-bg);

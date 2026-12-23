@@ -1,0 +1,112 @@
+/* ================= Halaman Paraf Dokumen ================= */
+.paraf-wrap { min-height: 100vh; }
+.paraf-main { max-width: 980px; }
+.topbar a.btn-ghost { text-decoration: none; }
+
+.docsig-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.docsig-preview {
+  flex: 1 1 240px; min-height: 96px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px 16px;
+  border: 1.5px dashed var(--dash-border); border-radius: 16px; background: var(--panel-bg);
+}
+.docsig-preview img {
+  max-height: 76px; max-width: 100%; object-fit: contain; display: block;
+  background: var(--sig-chip-bg); border-radius: var(--sig-chip-radius); padding: var(--sig-chip-pad); box-sizing: content-box;
+}
+.docsig-empty { color: var(--muted); font-size: 13px; text-align: center; }
+.docsig-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.docsig-actions .btn-primary, .docsig-actions .btn-outline, .docsig-actions .btn-danger { padding: 11px 18px; font-size: 14px; }
+
+.doc-import-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.doc-import-row .btn-foto { padding: 11px 18px; font-size: 14px; }
+.doc-info { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.doc-msg { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--status-err); font-weight: 600; }
+.doc-msg.is-info { color: var(--status-ok); }
+
+.doc-tools { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
+.doc-size-field { flex: 1 1 220px; max-width: 320px; }
+.doc-size-field input[type="range"] { width: 100%; height: 34px; padding: 0; border: none; background: transparent; box-shadow: none; }
+.doc-page-info { font-size: 13px; color: var(--muted); padding-bottom: 10px; }
+
+.doc-view { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.doc-sheet {
+  position: relative;
+  width: 100%; max-width: 100%;
+  background: #ffffff; color: #1b2430;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, .08), 0 12px 30px -16px rgba(0, 0, 0, .45);
+  overflow: hidden;
+}
+.doc-sheet.is-active { box-shadow: 0 0 0 2px var(--brand), 0 12px 30px -16px rgba(0, 0, 0, .45); }
+.doc-sheet canvas, .doc-sheet > img { display: block; width: 100%; height: auto; }
+.doc-sheet.doc-pdf, .doc-sheet.doc-image { max-width: min(100%, 780px); cursor: pointer; }
+.doc-sheet.doc-flow { cursor: pointer; }
+
+.doc-stamp {
+  position: absolute; z-index: 2; margin: 0; padding: 0;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  cursor: grab;
+  border: 1.5px dashed rgba(61, 102, 196, .65);
+  background: rgba(61, 102, 196, .06);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+.doc-stamp:active { cursor: grabbing; border-color: rgba(61, 102, 196, .95); }
+.doc-stamp img { display: block; width: 100%; height: auto; pointer-events: none; border-radius: 4px; }
+
+/* Isi Word / Excel yang ditampilkan sebagai halaman dokumen */
+.doc-docx, .doc-xlsx { padding: 34px 40px; background: #ffffff; }
+.docx-body { font-size: 14px; line-height: 1.55; color: #1b2430; overflow-wrap: anywhere; }
+.docx-body p { margin: 0 0 10px; }
+.docx-body h1 { font-size: 24px; margin: 0 0 12px; }
+.docx-body h2 { font-size: 20px; margin: 0 0 10px; }
+.docx-body h3 { font-size: 17px; margin: 0 0 8px; }
+.docx-body h4, .docx-body h5, .docx-body h6 { font-size: 15px; margin: 0 0 6px; }
+.docx-body table { border-collapse: collapse; max-width: 100%; margin: 0 0 12px; }
+.docx-body td, .docx-body th { border: 1px solid #b9c3d1; padding: 4px 7px; vertical-align: top; }
+.docx-body img { max-width: 100%; height: auto; }
+.docx-body ul, .docx-body ol { margin: 0 0 10px; padding-left: 22px; }
+.doc-sheet-label { margin: 0 0 10px; font-size: 12.5px; font-weight: 700; color: #5a6a80; }
+.doc-xlsx + .doc-sheet-label { margin-top: 26px; }
+.xlsx-scroll { overflow-x: auto; }
+.xlsx-scroll table { border-collapse: collapse; font-size: 12.5px; color: #1b2430; background: #fff; }
+.xlsx-scroll td, .xlsx-scroll th { border: 1px solid #c6cedb; padding: 4px 7px; white-space: nowrap; vertical-align: top; }
+.xlsx-scroll td { font-weight: 400; }
+
+.doc-export-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.doc-export-btns .btn-outline { height: 50px; padding: 0 20px; border-radius: 14px; font-size: 14px; }
+.doc-export .btn-big:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (max-width: 520px) {
+  .doc-docx, .doc-xlsx { padding: 18px 16px; }
+  .docsig-actions { width: 100%; }
+  .docsig-actions button { flex: 1 1 auto; }
+  .doc-export-btns { width: 100%; }
+  .doc-export-btns .btn-big { flex: 1 1 100%; }
+  .doc-export-btns .btn-outline { flex: 1 1 100%; height: 46px; }
+}
+
+/* Cetak / Simpan PDF untuk hasil konversi Word / Excel / CSV */
+@media print {
+  @page { size: A4; margin: 10mm; }
+  :root, html, body { color-scheme: only light !important; }
+  html, body { background: #ffffff !important; }
+  .topbar, .modal, .doc-export, .card:not(#card-pos) { display: none !important; }
+  .paraf-wrap, .paraf-main { max-width: none; padding: 0; margin: 0; min-height: 0; }
+  .paraf-main { display: block; }
+  #card-pos { display: block !important; border: none !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; border-radius: 0 !important; }
+  #card-pos > .card-head, .doc-tools { display: none !important; }
+  .doc-view { display: block; }
+  .doc-sheet {
+    box-shadow: none !important; border-radius: 0; width: 100%; max-width: none; margin: 0; overflow: visible;
+    break-after: page; page-break-after: always;
+  }
+  .doc-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .doc-sheet.is-active { box-shadow: none !important; }
+  .doc-docx, .doc-xlsx { padding: 0 !important; }
+  .xlsx-scroll { overflow: visible !important; }
+  .xlsx-scroll td, .xlsx-scroll th { white-space: normal; }
+  .doc-stamp { border: none !important; background: transparent !important; }
+  .doc-stamp img { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
