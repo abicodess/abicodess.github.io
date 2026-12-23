@@ -186,6 +186,7 @@ function defaultSpl(overrides) {
 function defaultCuti() {
   return {
     jenis: '', tanggalMulai: '', tanggalSelesai: '', jumlah: '', keterangan: '',
+    mulaiManual: false, selesaiManual: false, tanggalMulaiTeks: '', tanggalSelesaiTeks: '',
     saldo: '', diambil: '', sisa: '', sisaManual: false, paraf: '',
   };
 }
@@ -233,7 +234,14 @@ function normalizeState(s) {
   const signed = Object.keys(rows).filter(k => isSig(rows[k].ttdKaryawan) || String(rows[k].parafKaryawan || '').trim()).sort();
   for (const k of signed.slice(1)) { delete rows[k].ttdKaryawan; delete rows[k].parafKaryawan; }
   const rawCuti = s.cuti && typeof s.cuti === 'object' ? s.cuti : {};
-  const cuti = { ...defaultCuti(), ...rawCuti, sisaManual: !!rawCuti.sisaManual };
+  const cuti = {
+    ...defaultCuti(), ...rawCuti,
+    sisaManual: !!rawCuti.sisaManual,
+    mulaiManual: !!rawCuti.mulaiManual,
+    selesaiManual: !!rawCuti.selesaiManual,
+    tanggalMulaiTeks: String(rawCuti.tanggalMulaiTeks || ''),
+    tanggalSelesaiTeks: String(rawCuti.tanggalSelesaiTeks || ''),
+  };
   if (!CUTI_JENIS.includes(cuti.jenis)) cuti.jenis = '';
   if (!isSig(cuti.paraf)) cuti.paraf = '';
   return {
@@ -528,7 +536,10 @@ function defaultFileName() {
   const nama = (state.identitas.nama || '').trim() || 'Karyawan';
   if (state.formType === 'cuti') {
     const c = state.cuti;
-    const tgl = c.tanggalMulai ? ` - ${fmtLongDateFromISO(c.tanggalMulai)}` : '';
+    const mulai = c.mulaiManual
+      ? String(c.tanggalMulaiTeks || '').trim()
+      : (c.tanggalMulai ? fmtLongDateFromISO(c.tanggalMulai) : '');
+    const tgl = mulai ? ` - ${mulai}` : '';
     return `Form Cuti - ${nama}${tgl}`;
   }
   const { bulan, tahun } = state.periode;
@@ -753,14 +764,48 @@ function renderCutiParaf() {
 function renderCuti() {
   const c = state.cuti;
   $('#c-jenis').value = CUTI_JENIS.includes(c.jenis) ? c.jenis : '';
+  $('#c-mulai').hidden = !!c.mulaiManual;
+  $('#c-mulai-manual').hidden = !c.mulaiManual;
   $('#c-mulai').value = c.tanggalMulai || '';
+  $('#c-mulai-manual').value = c.tanggalMulaiTeks || '';
+  $('#c-mulai-lbl').htmlFor = c.mulaiManual ? 'c-mulai-manual' : 'c-mulai';
+  $('#c-selesai').hidden = !!c.selesaiManual;
+  $('#c-selesai-manual').hidden = !c.selesaiManual;
   $('#c-selesai').value = c.tanggalSelesai || '';
+  $('#c-selesai-manual').value = c.tanggalSelesaiTeks || '';
+  $('#c-selesai-lbl').htmlFor = c.selesaiManual ? 'c-selesai-manual' : 'c-selesai';
+  $$('[data-cuti-date-mode]').forEach(btn => {
+    const on = btn.dataset.cutiDateMode === 'mulai' ? !!c.mulaiManual : !!c.selesaiManual;
+    btn.textContent = on ? 'Pakai kalender' : 'Isi manual';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('is-on', on);
+  });
   $('#c-jumlah').value = c.jumlah || '';
   $('#c-keterangan').value = c.keterangan || '';
   $('#c-saldo').value = c.saldo || '';
   $('#c-diambil').value = c.diambil || '';
   renderCutiSisaInput();
   renderCutiParaf();
+}
+
+function toggleCutiDateMode(key) {
+  const c = state.cuti;
+  if (key === 'mulai') {
+    c.mulaiManual = !c.mulaiManual;
+    if (c.mulaiManual && !String(c.tanggalMulaiTeks || '').trim() && c.tanggalMulai) {
+      c.tanggalMulaiTeks = fmtDMYFromISO(c.tanggalMulai);
+    }
+  } else if (key === 'selesai') {
+    c.selesaiManual = !c.selesaiManual;
+    if (c.selesaiManual && !String(c.tanggalSelesaiTeks || '').trim() && c.tanggalSelesai) {
+      c.tanggalSelesaiTeks = fmtDMYFromISO(c.tanggalSelesai);
+    }
+  } else {
+    return;
+  }
+  save();
+  renderCuti();
+  if (!state.fileName) syncFileNameInput();
 }
 
 function renderIdentInputs() {
@@ -831,6 +876,21 @@ function bottomPembuatSigHtml() {
     : `<span class="sig-text">${esc(anchor.text)}</span>`;
 }
 
+/* Rentang tanggal cuti tercetak: mode kalender (dd/mm/yyyy) atau teks manual bebas. */
+function cutiTanggalRange() {
+  const c = state.cuti;
+  const blankRange = 'mulai _________ sampai _________';
+  const mulaiRaw = c.mulaiManual ? String(c.tanggalMulaiTeks || '').trim() : (c.tanggalMulai ? fmtDMYFromISO(c.tanggalMulai) : '');
+  const selesaiRaw = c.selesaiManual ? String(c.tanggalSelesaiTeks || '').trim() : (c.tanggalSelesai ? fmtDMYFromISO(c.tanggalSelesai) : '');
+  if (!mulaiRaw && !selesaiRaw) return blankRange;
+  const mulai = esc(mulaiRaw), selesai = esc(selesaiRaw);
+  if (c.mulaiManual || c.selesaiManual) {
+    if (selesaiRaw) return `mulai ${mulaiRaw ? mulai : '_________'} sampai ${selesai}`;
+    return `mulai ${mulai}`;
+  }
+  return `mulai ${mulaiRaw ? mulai : '_________'} sampai ${selesaiRaw ? selesai : '_________'}`;
+}
+
 function cutiSheetHtml(oc) {
   const id = state.identitas;
   const ttd = state.ttd;
@@ -840,9 +900,7 @@ function cutiSheetHtml(oc) {
     : `<span class="cuti-logo cuti-logo-oc oc-text-logo">${esc(oc.name)}</span>`;
   const sel = CUTI_JENIS.includes(c.jenis) ? c.jenis : '';
   const blankRange = 'mulai _________ sampai _________';
-  const range = (c.tanggalMulai || c.tanggalSelesai)
-    ? `mulai ${c.tanggalMulai ? fmtDMYFromISO(c.tanggalMulai) : '_________'} sampai ${c.tanggalSelesai ? fmtDMYFromISO(c.tanggalSelesai) : '_________'}`
-    : blankRange;
+  const range = cutiTanggalRange();
   const jumlah = String(c.jumlah ?? '').trim();
   const rows = CUTI_JENIS.map(j => {
     const on = j === sel;
@@ -1300,11 +1358,13 @@ function init() {
     }
     save();
     if (field === 'saldo' || field === 'diambil' || field === 'sisa') renderCutiSisaInput();
-    if (!state.fileName && (field === 'tanggalMulai' || field === 'tanggalSelesai')) syncFileNameInput();
+    if (!state.fileName && (field === 'tanggalMulai' || field === 'tanggalSelesai' || field === 'tanggalMulaiTeks' || field === 'tanggalSelesaiTeks')) syncFileNameInput();
   };
   $('#view-cuti').addEventListener('input', onCutiField);
   $('#view-cuti').addEventListener('change', onCutiField);
   $('#view-cuti').addEventListener('click', e => {
+    const modeBtn = e.target.closest('[data-cuti-date-mode]');
+    if (modeBtn) { toggleCutiDateMode(modeBtn.dataset.cutiDateMode); return; }
     if (e.target.closest('[data-cuti-sig]')) openSigModal(CUTI_SIG_KEY, 'paraf');
   });
 

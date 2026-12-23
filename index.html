@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="supported-color-schemes" content="dark light">
   <meta name="theme-color" content="#0b1120">
-  <title>Form Lembur Online</title>
+  <title>Form Lembur</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231747b8'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='700' text-anchor='middle' fill='%23fff'%3EFL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/print.css" media="print">
@@ -16,7 +16,7 @@
   <!-- ================= Pilih OC ================= -->
   <section id="screen-oc" class="screen-oc">
     <div class="oc-wrap">
-      <div class="brand"><span class="brand-mark">FL</span>Form Lembur Online</div>
+      <div class="brand"><span class="brand-mark">FL</span>Form Lembur</div>
       <h1>Pilih Outsourcing</h1>
       <p class="muted">Pilih perusahaan outsourcing kamu untuk mulai mengisi form lembur atau form cuti.</p>
       <div id="oc-list" class="oc-list"></div>
@@ -250,7 +250,7 @@
             <span class="step">2</span>
             <div>
               <h2>Data Cuti</h2>
-              <p>Pilih jenis cuti, lalu isi tanggal mulai &amp; selesai, jumlah cuti (hari), dan keterangan. Jenis cuti yang dipilih otomatis masuk ke baris yang sesuai di tabel FORM KETERANGAN ABSENSI saat dicetak.</p>
+              <p>Pilih jenis cuti, lalu isi tanggal mulai &amp; selesai, jumlah cuti (hari), dan keterangan. Jenis cuti yang dipilih otomatis masuk ke baris yang sesuai di tabel FORM KETERANGAN ABSENSI saat dicetak. Bila cuti tidak berurutan (mis. 22, 23, 26), klik &ldquo;Isi manual&rdquo; pada tanggal untuk mengetik bebas.</p>
             </div>
           </div>
           <div class="entry-form" id="cuti-form">
@@ -264,14 +264,22 @@
               </select>
             </label>
             <div class="entry-times">
-              <label class="field" for="c-mulai">
-                <span>Tanggal mulai</span>
+              <div class="field">
+                <span class="field-head">
+                  <label id="c-mulai-lbl" for="c-mulai">Tanggal mulai</label>
+                  <button type="button" class="date-mode-btn" data-cuti-date-mode="mulai" aria-pressed="false">Isi manual</button>
+                </span>
                 <input id="c-mulai" data-cuti-field="tanggalMulai" type="date">
-              </label>
-              <label class="field" for="c-selesai">
-                <span>Tanggal selesai</span>
+                <input id="c-mulai-manual" data-cuti-field="tanggalMulaiTeks" type="text" placeholder="mis. 22, 23, 26 Juli 2026" autocomplete="off" hidden>
+              </div>
+              <div class="field">
+                <span class="field-head">
+                  <label id="c-selesai-lbl" for="c-selesai">Tanggal selesai</label>
+                  <button type="button" class="date-mode-btn" data-cuti-date-mode="selesai" aria-pressed="false">Isi manual</button>
+                </span>
                 <input id="c-selesai" data-cuti-field="tanggalSelesai" type="date">
-              </label>
+                <input id="c-selesai-manual" data-cuti-field="tanggalSelesaiTeks" type="text" placeholder="mis. 26 Juli 2026" autocomplete="off" hidden>
+              </div>
             </div>
             <div class="entry-two">
               <label class="field" for="c-jumlah">
