@@ -294,15 +294,45 @@ button { font: inherit; cursor: pointer; }
 
 .oc-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 
-.oc-more { margin-top: 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); }
-.oc-more-link {
-  color: var(--oc-cta-ink); background: var(--oc-cta-bg);
-  font-weight: 700; font-size: 13px; text-decoration: none;
-  padding: 9px 17px; border-radius: 999px;
-  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+/* ================= Menu Utama ================= */
+.oc-top { margin-bottom: 16px; }
+.oc-top .btn-ghost {
+  background: var(--pill-bg); border: 1px solid var(--pill-border);
+  color: var(--pill-ink); padding: 8px 15px;
 }
-.oc-more-link:hover { background: var(--grad); color: #fff; box-shadow: var(--btn-shadow); }
-.oc-more-link:focus-visible { outline: var(--outline-ring); outline-offset: 2px; }
+.home-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.home-card {
+  appearance: none; cursor: pointer;
+  background: var(--oc-card-bg);
+  border: 1px solid var(--oc-card-border);
+  border-radius: 22px;
+  padding: 26px 22px 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  box-shadow: var(--oc-card-shadow);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  text-align: center;
+  color: var(--ink);
+  font-family: inherit;
+  text-decoration: none;
+}
+.home-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--oc-card-hover-border);
+  box-shadow: var(--oc-card-hover-shadow);
+}
+.home-card:focus-visible { outline: var(--outline-ring); outline-offset: 2px; }
+.home-ico {
+  width: 62px; height: 62px; border-radius: 18px;
+  display: grid; place-items: center;
+  font-weight: 800; font-size: 17px; letter-spacing: .5px;
+  color: #fff; background: var(--grad-soft);
+  box-shadow: var(--icon-shadow);
+}
+.home-title { font-weight: 700; font-size: 17px; letter-spacing: -.1px; color: var(--ink-strong); }
+.home-desc { font-size: 13.5px; line-height: 1.5; color: var(--muted); flex: 1; }
+.home-card .oc-cta { margin-top: 4px; }
+.home-card:hover .oc-cta { background: var(--grad); color: #fff; box-shadow: var(--btn-shadow); }
+
 .oc-card {
   appearance: none;
   background: var(--oc-card-bg);
@@ -837,6 +867,12 @@ button { font: inherit; cursor: pointer; }
 /* ================= Responsive ================= */
 @media (max-width: 860px) {
   .oc-list { grid-template-columns: 1fr; }
+  .home-menu { grid-template-columns: 1fr; gap: 12px; }
+  .home-card { flex-direction: row; flex-wrap: wrap; text-align: left; padding: 16px 18px; gap: 12px 14px; border-radius: 20px; }
+  .home-ico { width: 52px; height: 52px; flex: 0 0 auto; border-radius: 14px; font-size: 15px; }
+  .home-title { flex: 1; font-size: 16px; order: 1; }
+  .home-desc { flex: 1 1 100%; font-size: 13px; order: 3; }
+  .home-card .oc-cta { flex: 0 0 auto; padding: 7px 14px; margin-top: 0; order: 2; }
   .oc-card { flex-direction: row; text-align: left; padding: 16px 18px; gap: 14px; border-radius: 20px; }
   .oc-logo-box { width: 104px; height: 72px; flex: 0 0 auto; padding: 8px; border-radius: 14px; }
   .oc-logo-box img { max-height: 48px; max-width: 90px; }

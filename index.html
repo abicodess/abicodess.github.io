@@ -14,18 +14,45 @@
 </head>
 <body>
 
-  <!-- ================= Pilih OC ================= -->
-  <section id="screen-oc" class="screen-oc">
+  <!-- ================= Menu Utama ================= -->
+  <section id="screen-home" class="screen-oc">
     <div class="oc-wrap">
+      <div class="brand"><span class="brand-mark">FL</span>Form Lembur</div>
+      <h1>Mau buka apa?</h1>
+      <p class="muted">Pilih menu yang mau dipakai. Semua diproses langsung di HP/komputer ini &mdash; tidak diunggah ke mana-mana.</p>
+      <div class="home-menu">
+        <button id="menu-lembur" class="home-card" type="button">
+          <span class="home-ico">FL</span>
+          <span class="home-title">Form Lembur</span>
+          <span class="home-desc">Isi form lembur &amp; form cuti untuk OC kamu, lalu cetak atau simpan PDF.</span>
+          <span class="oc-cta">Buka &rarr;</span>
+        </button>
+        <a class="home-card" href="paraf.html">
+          <span class="home-ico">PD</span>
+          <span class="home-title">Paraf Dokumen Lain</span>
+          <span class="home-desc">Bubuhkan paraf ke PDF, gambar, Word, Excel, atau CSV.</span>
+          <span class="oc-cta">Buka &rarr;</span>
+        </a>
+        <a class="home-card" href="scan.html">
+          <span class="home-ico">SD</span>
+          <span class="home-title">Scan Dokumen</span>
+          <span class="home-desc">Foto kertas jadi PDF rapi, bisa banyak halaman sekaligus.</span>
+          <span class="oc-cta">Buka &rarr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Pilih OC ================= -->
+  <section id="screen-oc" class="screen-oc" hidden>
+    <div class="oc-wrap">
+      <div class="oc-top">
+        <button id="btn-home-back" class="btn-ghost" type="button">&#8592; Menu Utama</button>
+      </div>
       <div class="brand"><span class="brand-mark">FL</span>Form Lembur</div>
       <h1>Pilih Outsourcing</h1>
       <p class="muted">Pilih perusahaan outsourcing kamu untuk mulai mengisi form lembur atau form cuti.</p>
       <div id="oc-list" class="oc-list"></div>
-      <div class="oc-more">
-        <span>Butuh fitur lain?</span>
-        <a class="oc-more-link" href="paraf.html">Paraf Dokumen &rarr;</a>
-        <a class="oc-more-link" href="scan.html">Scan Dokumen &rarr;</a>
-      </div>
     </div>
   </section>
 

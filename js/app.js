@@ -302,6 +302,7 @@ function periodeLabel() {
 }
 
 function showScreen(name) {
+  $('#screen-home').hidden = name !== 'home';
   $('#screen-oc').hidden = name !== 'oc';
   $('#screen-form').hidden = name !== 'form';
 }
@@ -1403,6 +1404,17 @@ function init() {
     if (card) openOC(card.dataset.oc);
   });
 
+  $('#menu-lembur').addEventListener('click', () => {
+    showScreen('oc');
+    window.scrollTo(0, 0);
+  });
+
+  $('#btn-home-back').addEventListener('click', () => {
+    showScreen('home');
+    document.title = 'Form Lembur';
+    window.scrollTo(0, 0);
+  });
+
   $('#btn-back').addEventListener('click', () => {
     showScreen('oc');
     document.title = 'Form Lembur Online';
@@ -1587,7 +1599,7 @@ function init() {
   document.addEventListener('input', onTtd);
   document.addEventListener('change', onTtd);
 
-  showScreen('oc');
+  showScreen('home');
 }
 
 init();
