@@ -21,6 +21,9 @@
 .doc-import-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .doc-import-row .btn-foto { padding: 11px 18px; font-size: 14px; }
 .doc-info { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.doc-scan-hint { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.doc-scan-hint a { color: var(--brand); font-weight: 600; text-decoration: none; }
+.doc-scan-hint a:hover { text-decoration: underline; }
 .doc-msg { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--status-err); font-weight: 600; }
 .doc-msg.is-info { color: var(--status-ok); }
 

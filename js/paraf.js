@@ -5,6 +5,7 @@
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
   const DOCSIG_KEY = 'form-lembur-docsig-v1';
+  const SCAN_KEY = 'form-lembur-scan-v1';
   const APP_STATE_KEY = 'form-lembur-state-v1';
   const MAX_PDF_PAGES = 40;
   const DEFAULT_STAMP = { fx: 0.6, fy: 0.66, fw: 0.28 };
@@ -495,6 +496,51 @@
     }
   }
 
+  /* ===================== Import hasil Scan Dokumen (sessionStorage) ===================== */
+  function loadScanHandoff() {
+    let data = null;
+    try {
+      const raw = sessionStorage.getItem(SCAN_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(SCAN_KEY);
+      data = JSON.parse(raw);
+    } catch { return; }
+    const pages = data && Array.isArray(data.pages)
+      ? data.pages.filter(u => typeof u === 'string' && /^data:image\/(jpeg|jpg|png);base64,/i.test(u))
+      : [];
+    if (!pages.length) return;
+    clearDoc();
+    const base = baseName(String(data.name || 'Scan Dokumen')) || 'Scan Dokumen';
+    const sheets = [];
+    pages.forEach((dataUrl, i) => {
+      const sheet = document.createElement('div');
+      sheet.className = 'doc-sheet doc-image';
+      sheet.dataset.page = String(i);
+      const img = document.createElement('img');
+      img.alt = 'Scan halaman ' + (i + 1);
+      img.src = dataUrl;
+      sheet.appendChild(img);
+      $('#doc-view').appendChild(sheet);
+      sheets.push({ el: sheet, dataUrl });
+    });
+    doc = {
+      kind: 'scan', name: base + '.pdf', base,
+      pages: sheets, active: 0,
+      info: `${pages.length} halaman hasil scan`
+    };
+    $('#doc-info').textContent = `Scan Dokumen • ${pages.length} halaman • ketuk halaman untuk memilih tempat paraf`;
+    stamp = { ...DEFAULT_STAMP };
+    const sizePct = Math.round(stamp.fw * 100);
+    $('#in-doc-size').value = String(sizePct);
+    $('#doc-size-val').textContent = sizePct + '%';
+    $('#in-doc-out').value = defaultOutName();
+    $('#card-pos').hidden = false;
+    $('#doc-export').hidden = false;
+    syncStamp();
+    updateExportUI();
+    setMsg('Dokumen scan dimuat. Geser paraf ke posisi yang diinginkan, lalu unduh PDF.', 'info');
+  }
+
   /* ===================== Ekspor hasil ===================== */
   function outExt() {
     if (!doc) return 'pdf';
@@ -541,6 +587,38 @@
     return new Blob([out], { type: 'application/pdf' });
   }
 
+  async function exportScanPdfBlob() {
+    const pdfDoc = await PDFLib.PDFDocument.create();
+    const pw = 595.28, ph = 841.89, margin = 12;
+    const png = await pdfDoc.embedPng(dataUrlToU8(docSig));
+    let target = null;
+    for (let i = 0; i < doc.pages.length; i++) {
+      const dataUrl = doc.pages[i].dataUrl;
+      const u8 = dataUrlToU8(dataUrl);
+      const img = /^data:image\/png/i.test(dataUrl) ? await pdfDoc.embedPng(u8) : await pdfDoc.embedJpg(u8);
+      const page = pdfDoc.addPage([pw, ph]);
+      const s = Math.min((pw - margin * 2) / img.width, (ph - margin * 2) / img.height);
+      const w = img.width * s, h = img.height * s;
+      page.drawImage(img, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+      if (i === doc.active) target = page;
+    }
+    if (target) {
+      const w = stamp.fw * pw;
+      const h = w * (png.height / png.width);
+      const x = stamp.fx * pw;
+      const y = ph - stamp.fy * ph - h;
+      target.drawImage(png, { x, y, width: w, height: h });
+    }
+    const out = await pdfDoc.save();
+    return new Blob([out], { type: 'application/pdf' });
+  }
+
+  async function buildOutBlob() {
+    if (doc.kind === 'scan') return exportScanPdfBlob();
+    if (doc.kind === 'pdf') return exportPdfBlob();
+    return exportImageBlob();
+  }
+
   async function exportImageBlob() {
     const base = await loadImage(doc.dataUrl);
     const W = base.naturalWidth || base.width;
@@ -581,9 +659,9 @@
     updateExportUI();
     setMsg('Membuat file hasil…', 'info');
     try {
-      const blob = doc.kind === 'pdf' ? await exportPdfBlob() : await exportImageBlob();
+      const blob = await buildOutBlob();
       const name = outName();
-      lastOut = { blob, name, mime: doc.kind === 'pdf' ? 'application/pdf' : doc.outMime };
+      lastOut = { blob, name, mime: doc.kind === 'image' ? doc.outMime : 'application/pdf' };
       downloadBlob(blob, name);
       setMsg('File tersimpan: ' + name, 'info');
     } catch (err) {
@@ -602,9 +680,9 @@
     busy = true;
     updateExportUI();
     try {
-      const blob = doc.kind === 'pdf' ? await exportPdfBlob() : await exportImageBlob();
+      const blob = await buildOutBlob();
       const name = outName();
-      const file = new File([blob], name, { type: lastOut ? lastOut.mime : (doc.kind === 'pdf' ? 'application/pdf' : doc.outMime) });
+      const file = new File([blob], name, { type: lastOut ? lastOut.mime : (doc.kind === 'image' ? doc.outMime : 'application/pdf') });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: name });
       } else {
@@ -666,6 +744,8 @@
     });
 
     window.addEventListener('resize', () => { if (doc) syncStamp(); });
+
+    loadScanHandoff();
   }
 
   init();

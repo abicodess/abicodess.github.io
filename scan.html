@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <meta name="theme-color" content="#edf0f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131720" media="(prefers-color-scheme: dark)">
+  <title>Scan Dokumen</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231747b8'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='700' text-anchor='middle' fill='%23fff'%3ESD%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/scan.css">
+</head>
+<body class="scan-page">
+
+  <section class="paraf-wrap">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a id="btn-back" class="btn-ghost" href="index.html">&#8592; Kembali ke Form</a>
+        <div class="topbar-oc">
+          <span class="topbar-logo"><span class="oc-initials">SD</span></span>
+          <span class="topbar-name">Scan Dokumen</span>
+        </div>
+        <a class="btn-ghost topbar-link" href="paraf.html">Paraf Dokumen &rarr;</a>
+      </div>
+    </header>
+
+    <main class="container scan-main">
+      <!-- 1. Ambil halaman -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">1</span>
+          <div>
+            <h2>Ambil Halaman</h2>
+            <p>Foto kertas dokumen pakai kamera atau pilih foto dari galeri. Bisa beberapa halaman sekaligus. Semua diproses langsung di HP/komputer ini &mdash; tidak diunggah ke mana-mana.</p>
+          </div>
+        </div>
+        <div class="scan-import-row">
+          <input id="in-scan-cam" type="file" accept="image/*" capture="environment" hidden>
+          <input id="in-scan-gal" type="file" accept="image/*" multiple hidden>
+          <button id="btn-scan-cam" class="btn-primary" type="button">Ambil dari Kamera</button>
+          <button id="btn-scan-gal" class="btn-outline" type="button">Pilih dari Galeri</button>
+        </div>
+        <p class="doc-msg" id="scan-msg" hidden></p>
+      </section>
+
+      <!-- 2. Halaman terscan -->
+      <section class="card" id="card-pages" hidden>
+        <div class="card-head">
+          <span class="step">2</span>
+          <div>
+            <h2>Halaman Terscan</h2>
+            <p>Ketuk Edit untuk memotong ulang, memutar, atau mengganti filter. Atur urutan dengan panah, atau hapus halaman yang tidak perlu.</p>
+          </div>
+        </div>
+        <div class="scan-pages" id="scan-pages"></div>
+      </section>
+
+      <div class="bottom-print scan-export" id="scan-export" hidden>
+        <div class="filename-field">
+          <label class="field" for="in-scan-out">
+            <span>Nama file PDF</span>
+            <input id="in-scan-out" type="text" autocomplete="off">
+          </label>
+        </div>
+        <div class="scan-export-btns">
+          <button id="btn-scan-to-paraf" class="btn-outline" type="button">Bawa ke Paraf Dokumen</button>
+          <button id="btn-scan-pdf" class="btn-primary btn-big" type="button">Unduh PDF</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ================= Editor Halaman ================= -->
+  <div id="scan-modal" class="modal scan-modal" hidden>
+    <div id="scan-backdrop" class="modal-backdrop"></div>
+    <div class="modal-card scan-card" role="dialog" aria-modal="true" aria-labelledby="sc-title">
+      <div class="modal-head sc-head">
+        <h3 id="sc-title">Atur Halaman</h3>
+        <p id="sc-sub">Geser kotak putih untuk memotong bagian kertas yang diinginkan.</p>
+      </div>
+      <div class="sc-stage" id="sc-stage">
+        <canvas id="sc-canvas"></canvas>
+        <div class="sc-crop" id="sc-crop">
+          <span class="sc-handle" data-handle="nw"></span>
+          <span class="sc-handle" data-handle="ne"></span>
+          <span class="sc-handle" data-handle="sw"></span>
+          <span class="sc-handle" data-handle="se"></span>
+        </div>
+      </div>
+      <div class="sc-tools">
+        <div class="sc-tool-row">
+          <button type="button" class="btn-outline sc-rot" id="sc-rot-l">&#8634; Putar kiri</button>
+          <button type="button" class="btn-outline sc-rot" id="sc-rot-r">&#8635; Putar kanan</button>
+          <button type="button" class="date-mode-btn sc-crop-reset" id="sc-crop-reset">Potong penuh</button>
+        </div>
+        <div class="sc-filters" id="sc-filters" role="group" aria-label="Filter warna">
+          <button type="button" class="date-mode-btn is-on" data-filter="color">Warna</button>
+          <button type="button" class="date-mode-btn" data-filter="gray">Abu-abu</button>
+          <button type="button" class="date-mode-btn" data-filter="bw">Hitam-putih</button>
+        </div>
+        <label class="sc-auto-toggle" for="sc-auto">
+          <input type="checkbox" id="sc-auto" checked>
+          <span>Auto cerah &amp; kontras (latar diputihkan, teks lebih tajam)</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button type="button" id="sc-cancel" class="btn-outline">Batal</button>
+        <button type="button" id="sc-save" class="btn-primary">Simpan Halaman</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="js/scan.js"></script>
+</body>
+</html>

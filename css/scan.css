@@ -1,0 +1,97 @@
+/* ================= Halaman Scan Dokumen ================= */
+.paraf-wrap { min-height: 100vh; }
+.scan-main { max-width: 980px; }
+.topbar a.btn-ghost { text-decoration: none; }
+.topbar a.topbar-link { white-space: nowrap; }
+
+.scan-import-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.scan-import-row .btn-primary, .scan-import-row .btn-outline { padding: 11px 18px; font-size: 14px; }
+
+.doc-msg { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--status-err); font-weight: 600; }
+.doc-msg.is-info { color: var(--status-ok); }
+
+.scan-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.scan-page-item {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 10px; border: 1px solid var(--card-border); border-radius: 14px;
+  background: var(--panel-bg);
+}
+.scan-thumb {
+  position: relative; border-radius: 10px; overflow: hidden; background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, .08);
+}
+.scan-thumb img { display: block; width: 100%; height: 170px; object-fit: contain; }
+.scan-num {
+  position: absolute; top: 6px; left: 6px;
+  background: rgba(15, 23, 42, .74); color: #ffffff;
+  font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+}
+.scan-page-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.scan-page-actions button {
+  padding: 6px 8px; font-size: 12px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.scan-page-actions [data-scan-edit] { flex: 1 1 100%; height: 34px; }
+.scan-page-actions [data-scan-up], .scan-page-actions [data-scan-down] { flex: 0 0 36px; height: 34px; }
+.scan-page-actions [data-scan-del] { flex: 1 1 auto; height: 34px; }
+.scan-page-actions button:disabled { opacity: .4; cursor: not-allowed; }
+.scan-page-actions .scan-del { color: var(--status-err); }
+
+.scan-export-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.scan-export-btns .btn-outline { height: 50px; padding: 0 20px; border-radius: 14px; font-size: 14px; }
+
+/* ================= Editor halaman ================= */
+.scan-modal { padding: 12px; }
+.scan-card {
+  width: min(720px, 100%);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 18px 18px 16px;
+}
+.sc-head { margin-bottom: 12px; }
+.sc-stage {
+  position: relative;
+  width: fit-content; max-width: 100%;
+  margin: 0 auto;
+  border-radius: 10px;
+  background: #0f1520;
+  overflow: hidden;
+  user-select: none; -webkit-user-select: none;
+}
+.sc-stage canvas { display: block; max-width: 100%; max-height: 54vh; width: auto; height: auto; }
+.sc-crop {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 9999px rgba(8, 12, 20, .55);
+  cursor: move;
+  touch-action: none;
+}
+.sc-handle {
+  position: absolute; width: 22px; height: 22px;
+  background: #ffffff; border: 2px solid var(--brand); border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .45);
+  touch-action: none;
+}
+.sc-handle[data-handle="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.sc-handle[data-handle="ne"] { right: 0; top: 0; cursor: nesw-resize; }
+.sc-handle[data-handle="sw"] { left: 0; bottom: 0; cursor: nesw-resize; }
+.sc-handle[data-handle="se"] { right: 0; bottom: 0; cursor: nwse-resize; }
+
+.sc-tools { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.sc-tool-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sc-tool-row .btn-outline { padding: 8px 13px; font-size: 13px; border-radius: 10px; }
+.sc-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.sc-filters .date-mode-btn { padding: 7px 15px; font-size: 13px; min-height: 34px; }
+.sc-auto-toggle { display: inline-flex; align-items: flex-start; gap: 9px; font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.4; cursor: pointer; }
+.sc-auto-toggle input { width: 18px; height: 18px; margin: 1px 0 0; flex: 0 0 auto; }
+
+@media (max-width: 520px) {
+  .scan-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .scan-import-row { width: 100%; }
+  .scan-import-row button { flex: 1 1 100%; justify-content: center; }
+  .scan-export-btns { width: 100%; }
+  .scan-export-btns .btn-big { flex: 1 1 100%; }
+  .scan-export-btns .btn-outline { flex: 1 1 100%; height: 46px; }
+  .topbar a.topbar-link { display: none; }
+}
