@@ -1,0 +1,125 @@
+/* ================= Halaman Atur PDF ================= */
+.paraf-wrap { min-height: 100vh; }
+.pt-main { max-width: 980px; }
+.topbar a.btn-ghost { text-decoration: none; }
+.topbar a.topbar-link { white-space: nowrap; }
+
+.tool-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.tool-tab {
+  appearance: none; cursor: pointer; font-family: inherit;
+  flex: 1 1 auto;
+  min-height: 44px; padding: 10px 16px;
+  border-radius: 13px;
+  border: 1px solid var(--pill-border);
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  font-weight: 700; font-size: 14px;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.tool-tab:hover { border-color: var(--brand); }
+.tool-tab:focus-visible { outline: var(--outline-ring); outline-offset: 2px; }
+.tool-tab.is-on { background: var(--grad); color: #fff; border-color: transparent; box-shadow: var(--btn-shadow); }
+
+.pt-pick-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pt-pick-row .btn-primary { padding: 11px 18px; font-size: 14px; }
+.pt-info { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
+.doc-msg { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--status-err); font-weight: 600; }
+.doc-msg.is-info { color: var(--status-ok); }
+
+/* daftar file gabung */
+.pdf-list { display: flex; flex-direction: column; gap: 10px; }
+.pdf-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 13px;
+  background: var(--panel-bg);
+}
+.pdf-item-num {
+  flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--brand-soft); color: var(--brand);
+  font-weight: 800; font-size: 12.5px;
+}
+.pdf-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pdf-item-name { font-size: 13.5px; font-weight: 700; color: var(--ink-strong); overflow-wrap: anywhere; line-height: 1.35; }
+.pdf-item-meta { font-size: 12px; color: var(--muted); }
+.pdf-item-actions { flex: 0 0 auto; display: flex; gap: 6px; }
+
+.pdf-mini {
+  appearance: none; cursor: pointer; font-family: inherit;
+  width: 36px; height: 36px; border-radius: 10px;
+  border: 1px solid var(--card-border); background: var(--surface, var(--panel-bg)); color: var(--ink);
+  font-size: 15px; line-height: 1; display: grid; place-items: center;
+  transition: border-color .15s ease, background .15s ease;
+}
+.pdf-mini:hover { border-color: var(--brand); }
+.pdf-mini:focus-visible { outline: var(--outline-ring); outline-offset: 2px; }
+.pdf-mini:disabled { opacity: .35; cursor: not-allowed; }
+.pdf-mini.is-del { color: var(--status-err); }
+
+/* grid halaman pecah/atur */
+.pdf-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.pdf-page-item {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 9px; border: 1px solid var(--card-border); border-radius: 13px;
+  background: var(--panel-bg);
+}
+.pdf-page-thumb {
+  position: relative; height: 170px; border-radius: 9px;
+  background: #ffffff; box-shadow: 0 0 0 1px rgba(15, 23, 42, .08);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.pdf-page-thumb img { max-width: 100%; max-height: 100%; display: block; }
+.pdf-num {
+  position: absolute; left: 6px; top: 6px;
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  display: grid; place-items: center;
+  background: var(--grad); color: #fff; font-weight: 800; font-size: 11.5px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .35);
+}
+.pdf-page-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pdf-page-actions .pdf-mini { width: auto; }
+
+/* daftar hasil pecahan */
+.pdf-files { display: flex; flex-direction: column; gap: 10px; }
+.pdf-all { height: 44px; border-radius: 12px; font-size: 14px; }
+.pdf-file {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 12px;
+  background: var(--panel-bg);
+}
+.pdf-file-name { flex: 1; min-width: 0; font-size: 13px; color: var(--ink); overflow-wrap: anywhere; line-height: 1.35; }
+.pdf-file-dl { flex: 0 0 auto; height: 38px; padding: 0 16px; border-radius: 10px; font-size: 13px; }
+
+/* pilihan level kompres */
+.pt-targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.pt-target {
+  appearance: none; cursor: pointer; font-family: inherit; text-align: left;
+  background: var(--panel-bg); color: var(--ink);
+  border: 1.5px solid var(--card-border); border-radius: 14px;
+  padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 4px;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.pt-target:hover { border-color: var(--brand); }
+.pt-target:focus-visible { outline: var(--outline-ring); outline-offset: 2px; }
+.pt-target.is-on { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 1px var(--brand); }
+.pt-target:disabled { opacity: .5; cursor: not-allowed; }
+.pt-target-title { font-weight: 700; font-size: 14.5px; color: var(--ink-strong); }
+.pt-target-desc { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+
+.pt-export-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pt-export-btns .btn-big { min-width: 190px; }
+.pt-export-btns .btn-outline { text-decoration: none; }
+
+@media (max-width: 520px) {
+  .pt-pick-row { width: 100%; }
+  .pt-pick-row .btn-primary { flex: 1 1 100%; justify-content: center; }
+  .tool-tab { font-size: 12.5px; padding: 9px 8px; }
+  .pt-targets { grid-template-columns: 1fr; }
+  .pt-export-btns { width: 100%; }
+  .pt-export-btns .btn-big { flex: 1 1 100%; min-width: 0; }
+  .pdf-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pdf-page-thumb { height: 150px; }
+  .topbar a.topbar-link { display: none; }
+}

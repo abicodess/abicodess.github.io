@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <meta name="theme-color" content="#edf0f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131720" media="(prefers-color-scheme: dark)">
+  <title>Atur PDF</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231747b8'/%3E%3Ctext x='16' y='21' font-family='Arial' font-size='13' font-weight='700' text-anchor='middle' fill='%23fff'%3EAP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/pdftools.css">
+</head>
+<body class="pdftools-page">
+
+  <section class="paraf-wrap">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a id="btn-back" class="btn-ghost" href="index.html">&#8592; Kembali ke Form</a>
+        <div class="topbar-oc">
+          <span class="topbar-logo"><span class="oc-initials">AP</span></span>
+          <span class="topbar-name">Atur PDF</span>
+        </div>
+        <a class="btn-ghost topbar-link" href="convert.html">Convert Dokumen &rarr;</a>
+      </div>
+    </header>
+
+    <main class="container pt-main">
+      <div class="tool-tabs" role="tablist">
+        <button class="tool-tab is-on" type="button" data-tool="merge">Gabung PDF</button>
+        <button class="tool-tab" type="button" data-tool="split">Pecah &amp; Atur</button>
+        <button class="tool-tab" type="button" data-tool="compress">Kompres PDF</button>
+      </div>
+
+      <!-- ================= GABUNG PDF ================= -->
+      <div class="tool-view" id="tool-merge">
+        <section class="card">
+          <div class="card-head">
+            <span class="step">1</span>
+            <div>
+              <h2>Pilih File PDF</h2>
+              <p>Pilih dua file PDF atau lebih yang mau digabung jadi satu file. Semua diproses langsung di HP/komputer ini &mdash; tidak diunggah ke mana-mana.</p>
+            </div>
+          </div>
+          <div class="pt-pick-row">
+            <input id="in-merge" type="file" accept=".pdf,application/pdf" multiple hidden>
+            <button id="btn-merge-pick" class="btn-primary" type="button">Pilih File PDF</button>
+            <span id="merge-info" class="pt-info"></span>
+          </div>
+          <p class="doc-msg" id="merge-msg" hidden></p>
+        </section>
+
+        <section class="card" id="card-merge-list" hidden>
+          <div class="card-head">
+            <span class="step">2</span>
+            <div>
+              <h2>Urutan File</h2>
+              <p>Atur urutan file sebelum digabung. File paling atas jadi halaman paling awal. Ketuk &#8593; &#8595; untuk geser, &#10005; untuk hapus.</p>
+            </div>
+          </div>
+          <div class="pdf-list" id="merge-list"></div>
+        </section>
+
+        <div class="bottom-print pt-export" id="merge-export" hidden>
+          <div class="filename-field">
+            <label class="field" for="in-merge-out">
+              <span>Nama file hasil</span>
+              <input id="in-merge-out" type="text" autocomplete="off">
+            </label>
+          </div>
+          <div class="pt-export-btns">
+            <button id="btn-merge-go" class="btn-primary btn-big" type="button">Gabung &amp; Unduh</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= PECAH & ATUR HALAMAN ================= -->
+      <div class="tool-view" id="tool-split" hidden>
+        <section class="card">
+          <div class="card-head">
+            <span class="step">1</span>
+            <div>
+              <h2>Pilih File PDF</h2>
+              <p>Pilih satu file PDF untuk dipecah per halaman atau diatur ulang: putar, geser urutan, atau hapus halaman.</p>
+            </div>
+          </div>
+          <div class="pt-pick-row">
+            <input id="in-split" type="file" accept=".pdf,application/pdf" hidden>
+            <button id="btn-split-pick" class="btn-primary" type="button">Pilih File PDF</button>
+            <span id="split-info" class="pt-info"></span>
+          </div>
+          <p class="doc-msg" id="split-msg" hidden></p>
+        </section>
+
+        <section class="card" id="card-split-pages" hidden>
+          <div class="card-head">
+            <span class="step">2</span>
+            <div>
+              <h2>Atur Halaman</h2>
+              <p>Ketuk &#8634; / &#8635; untuk memutar halaman, &#8593; / &#8595; untuk menggeser urutan, &#10005; untuk menghapus.</p>
+            </div>
+          </div>
+          <div class="pdf-pages" id="split-pages"></div>
+        </section>
+
+        <section class="card" id="card-split-result" hidden>
+          <div class="card-head">
+            <span class="step">3</span>
+            <div>
+              <h2>Hasil Pecahan</h2>
+              <p id="split-result-desc"></p>
+            </div>
+          </div>
+          <div class="pdf-files" id="split-files"></div>
+        </section>
+
+        <div class="bottom-print pt-export" id="split-export" hidden>
+          <div class="filename-field">
+            <label class="field" for="in-split-out">
+              <span>Nama file hasil</span>
+              <input id="in-split-out" type="text" autocomplete="off">
+            </label>
+          </div>
+          <div class="pt-export-btns">
+            <button id="btn-split-separate" class="btn-outline btn-big" type="button">Pisah Tiap Halaman</button>
+            <button id="btn-split-save" class="btn-primary btn-big" type="button">Simpan PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= KOMPRES PDF ================= -->
+      <div class="tool-view" id="tool-compress" hidden>
+        <section class="card">
+          <div class="card-head">
+            <span class="step">1</span>
+            <div>
+              <h2>Pilih File PDF</h2>
+              <p>Perkecil ukuran file PDF supaya ringan dikirim lewat WhatsApp/email. Hasil kompres berupa gambar per halaman, jadi teks tidak bisa diseleksi lagi.</p>
+            </div>
+          </div>
+          <div class="pt-pick-row">
+            <input id="in-compress" type="file" accept=".pdf,application/pdf" hidden>
+            <button id="btn-compress-pick" class="btn-primary" type="button">Pilih File PDF</button>
+            <span id="compress-info" class="pt-info"></span>
+          </div>
+          <p class="doc-msg" id="compress-msg" hidden></p>
+        </section>
+
+        <section class="card" id="card-compress-opts" hidden>
+          <div class="card-head">
+            <span class="step">2</span>
+            <div>
+              <h2>Pilih Tingkat Kompres</h2>
+              <p>Makin kecil ukuran, makin kurang tajam hasilnya.</p>
+            </div>
+          </div>
+          <div class="pt-targets" id="compress-opts">
+            <button class="pt-target" type="button" data-level="low">
+              <span class="pt-target-title">Ringan</span>
+              <span class="pt-target-desc">Paling kecil, cocok buat kirim chat. Teks masih kebaca.</span>
+            </button>
+            <button class="pt-target is-on" type="button" data-level="mid">
+              <span class="pt-target-title">Sedang (disarankan)</span>
+              <span class="pt-target-desc">Keseimbangan ukuran dan ketajaman.</span>
+            </button>
+            <button class="pt-target" type="button" data-level="high">
+              <span class="pt-target-title">Tinggi</span>
+              <span class="pt-target-desc">Lebih tajam untuk cetak, ukuran agak lebih besar.</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="bottom-print pt-export" id="compress-export" hidden>
+          <div class="filename-field">
+            <label class="field" for="in-compress-out">
+              <span>Nama file hasil</span>
+              <input id="in-compress-out" type="text" autocomplete="off">
+            </label>
+          </div>
+          <div class="pt-export-btns">
+            <button id="btn-compress-go" class="btn-primary btn-big" type="button">Kompres &amp; Unduh</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <script src="vendor/pdf.min.js"></script>
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="js/pdftools.js"></script>
+</body>
+</html>
