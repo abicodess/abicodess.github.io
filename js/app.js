@@ -603,7 +603,7 @@ function showSaveStatus(msg, isErr) {
 }
 /* Konfirmasi in-page (bukan confirm() bawaan) supaya tetap merespons di browser mobile yang memblokir dialog JS. */
 let confirmCb = null;
-function askConfirm(title, msg, okLabel, danger, onOk) {
+function askConfirm(title, msg, okLabel, danger, onOk, cancelLabel) {
   confirmCb = onOk;
   $('#confirm-title').textContent = title;
   $('#confirm-msg').textContent = msg;
@@ -611,6 +611,7 @@ function askConfirm(title, msg, okLabel, danger, onOk) {
   okBtn.textContent = okLabel;
   okBtn.className = danger ? 'btn-danger' : 'btn-primary';
   $('#confirm-cancel').hidden = false;
+  $('#confirm-cancel').textContent = cancelLabel || 'Batal';
   $('#confirm-modal').hidden = false;
   document.body.style.overflow = 'hidden';
 }
@@ -1110,12 +1111,93 @@ function waitPrintImages() {
   }));
 }
 
-async function doPrint() {
-  if (!getOC(state.ocId)) return;
+/* Validasi ringan sebelum cetak: peringatan, bukan larangan mencetak. */
+const TIME_RE = /^([01]?\d|2[0-3])[:.]([0-5]\d)$/;
+
+function timeMinutes(v) {
+  const m = TIME_RE.exec(String(v || '').trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+function collectPrintIssues() {
+  const issues = [];
+  const id = state.identitas;
+  const oc = getOC(state.ocId);
+  const missing = [];
+  if (!String(id.nama || '').trim()) missing.push('Nama Lengkap');
+  if (!String(id.posisi || '').trim()) missing.push('Posisi');
+  if (!String(id.lokasi || '').trim()) missing.push('Lokasi');
+  if (!String(id.nik || '').trim()) missing.push(oc ? oc.nikLabel : 'NIK');
+  if (missing.length) issues.push(`Identitas belum diisi: ${missing.join(', ')}.`);
+
+  if (state.formType === 'cuti') {
+    const c = state.cuti;
+    if (!CUTI_JENIS.includes(c.jenis)) issues.push('Jenis cuti belum dipilih.');
+    const mulaiKosong = c.mulaiManual ? !String(c.tanggalMulaiTeks || '').trim() : !c.tanggalMulai;
+    const selesaiKosong = c.selesaiManual ? !String(c.tanggalSelesaiTeks || '').trim() : !c.tanggalSelesai;
+    if (mulaiKosong || selesaiKosong) {
+      const which = mulaiKosong && selesaiKosong ? '' : (mulaiKosong ? ' (tanggal mulai)' : ' (tanggal selesai)');
+      issues.push(`Tanggal cuti belum lengkap${which}.`);
+    }
+    if (!c.mulaiManual && !c.selesaiManual && c.tanggalMulai && c.tanggalSelesai && c.tanggalSelesai < c.tanggalMulai) {
+      issues.push('Tanggal selesai cuti lebih awal dari tanggal mulai.');
+    }
+    if (!String(c.jumlah ?? '').trim()) issues.push('Jumlah cuti belum diisi.');
+    const auto = cutiAutoSisa();
+    const sisaRaw = String((!c.sisaManual && auto !== '' ? auto : c.sisa) ?? '').trim();
+    const sisaNum = Number(sisaRaw.replace(',', '.'));
+    if (sisaRaw !== '' && isFinite(sisaNum) && sisaNum < 0) {
+      issues.push(`Sisa cuti minus (${sisaRaw} hari) — cek lagi Saldo Cuti dan Cuti yang diambil.`);
+    }
+    return issues;
+  }
+
+  let terisi = 0;
+  for (const d of periodeDates(state.periode.bulan, state.periode.tahun)) {
+    const r = state.rows[isoKey(d)];
+    if (!whenAnyFilled(r)) continue;
+    terisi++;
+    const tgl = fmtDMY(d);
+    const mulai = String(r.mulai || '').trim();
+    const selesai = String(r.selesai || '').trim();
+    if (!mulai && !selesai) {
+      issues.push(`${tgl}: Jam Mulai dan Jam Selesai belum diisi.`);
+      continue;
+    }
+    if (!mulai) issues.push(`${tgl}: Jam Mulai belum diisi.`);
+    else if (timeMinutes(mulai) === null) issues.push(`${tgl}: Jam Mulai "${mulai}" formatnya aneh (contoh benar 18:00).`);
+    if (!selesai) issues.push(`${tgl}: Jam Selesai belum diisi.`);
+    else if (timeMinutes(selesai) === null) issues.push(`${tgl}: Jam Selesai "${selesai}" formatnya aneh (contoh benar 19:30).`);
+    const mm = timeMinutes(mulai);
+    const sm = timeMinutes(selesai);
+    if (mm !== null && sm !== null && mm === sm) issues.push(`${tgl}: Jam Mulai dan Jam Selesai sama (${mulai}).`);
+  }
+  if (!terisi) issues.push('Belum ada hari lembur yang diisi di periode ini.');
+  return issues;
+}
+
+function printIssuesMessage(issues) {
+  const MAX = 8;
+  const lines = issues.slice(0, MAX).map(s => '• ' + s);
+  if (issues.length > MAX) lines.push(`• …dan ${issues.length - MAX} lainnya.`);
+  return lines.join('\n') + '\n\nTetap cetak sekarang?';
+}
+
+async function doPrintNow() {
   renderPrint();
   await waitPrintImages();
   document.title = printFileName();
   window.print();
+}
+
+async function doPrint() {
+  if (!getOC(state.ocId)) return;
+  const issues = collectPrintIssues();
+  if (issues.length) {
+    askConfirm('Ada yang perlu dicek sebelum cetak', printIssuesMessage(issues), 'Tetap Cetak', false, doPrintNow, 'Perbaiki');
+    return;
+  }
+  doPrintNow();
 }
 
 /* ===================== Modal tanda tangan ===================== */

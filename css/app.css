@@ -814,8 +814,8 @@ button { font: inherit; cursor: pointer; }
 
 .modal-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 .modal-actions .spacer { flex: 1; }
-.confirm-card { width: min(430px, 100%); }
-.confirm-card .modal-head p { margin-bottom: 0; }
+.confirm-card { width: min(430px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; }
+.confirm-card .modal-head p { margin-bottom: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .confirm-card .modal-actions { margin-top: 20px; }
 .confirm-card .btn-danger { padding: 10px 18px; font-size: 14px; }
 .btn-outline {
